@@ -81,7 +81,7 @@ def lim(r, pad):
 
 def fig_distribution(data):
     fig, axes = plt.subplots(len(DATASETS), 3, figsize=(10, 12.2), dpi=150)
-    heads = ["藍杯的起始位置", "粉杯的起始位置", "光照（強度 × 色溫）"]
+    heads = ["藍杯的起始位置", "粉杯的起始位置", "燈光（強度 × 色溫）"]
     for r, (tag, name) in enumerate(DATASETS):
         d = data[name]
         for c, key in enumerate(("blue_cup", "pink_cup", "light")):
@@ -99,15 +99,15 @@ def fig_distribution(data):
             grid(ax, xr, yr, n, cnt, m)
             ax.scatter(pts[:, 0], pts[:, 1], s=5, color=col, alpha=0.55, lw=0, zorder=2)
             ok = sum(1 for v in cnt.values() if v >= m)
-            ax.set_title(f"{tag}（{len(pts)} 筆）｜覆蓋格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
+            ax.set_title(f"{tag}（{len(pts)} 筆）｜涵蓋格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
             if r == 0:
                 ax.text(0, 1.22, heads[c], transform=ax.transAxes, fontsize=11, color=INK, weight="bold")
             if r == len(DATASETS) - 1:
                 ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8, color=INK2)
             ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=8, color=INK2)
             style(ax)
-    fig.text(0.01, 0.005, "黑框 = 公開評估的隨機化範圍；格線 = 驗證規格的網格；淺綠格 = 此格示範數量達到覆蓋門檻"
-             "（位置每格 ≥ 3 筆、光照每格 ≥ 5 筆）；每個點 = 一筆示範資料的初始狀態。", fontsize=8, color=INK2)
+    fig.text(0.01, 0.005, "黑框 = 公開評估的隨機範圍；格線 = 驗證規格的網格；淺綠格 = 此格示範數量足夠"
+             "（位置每格 ≥ 3 筆、燈光每格 ≥ 5 筆）；每個點 = 一筆示範的初始狀態。", fontsize=8, color=INK2)
     fig.tight_layout(rect=(0, 0.015, 1, 1))
     fig.savefig(OUT / "dataset_distribution.png")
     plt.close(fig)
@@ -135,7 +135,7 @@ def fig_success_bar(results):
 
 def fig_eval_vs_data(data, rollouts):
     fig, axes = plt.subplots(3, len(MODELS), figsize=(15, 9.4), dpi=150)
-    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "光照")]
+    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "燈光")]
     for c, (label, ds, ts) in enumerate(MODELS):
         d, eps = data[ds], rollouts[ts]
         nsucc = sum(e["status"] == "succeeded" for e in eps)
@@ -164,7 +164,7 @@ def fig_eval_vs_data(data, rollouts):
         plt.Line2D([], [], marker="o", ls="", markerfacecolor=GOOD, markeredgecolor="white", markersize=7, label="評估成功"),
         plt.Line2D([], [], marker="x", ls="", color=BAD, markersize=7, mew=1.4, label="評估失敗"),
         plt.Line2D([], [], marker="o", ls="", color="#9c9c9c", markersize=4, label="訓練資料（一點 = 一筆示範）"),
-        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="訓練資料覆蓋此格"),
+        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="訓練資料涵蓋此格"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 1))

@@ -11,6 +11,7 @@ import pandas as pd
 
 from fixed_split import LIGHT, LIGHT_MIN, LIGHT_N, POSE, POSE_MIN, POSE_N, light_cell, pose_cell
 
+NAME = {"blue_cup": "藍杯", "pink_cup": "粉杯"}
 DATASETS = ["cup_v1", "cup_v2", "cup_v3", "cup_final"]
 ROLLOUTS = {"E1 v1": "20261215-155055", "E2 v2": "20261215-172021", "E3 v3": "20261215-191619",
             "E4 v2+aug": "20261216-003608"}
@@ -54,8 +55,8 @@ def dataset_section(name):
             else:
                 cnt[c] = cnt.get(c, 0) + 1
         ok = sum(1 for v in cnt.values() if v >= POSE_MIN)
-        out.append(f"**{obj} 位置**：x {xy[:,0].min():.3f}–{xy[:,0].max():.3f}，y {xy[:,1].min():.3f}–{xy[:,1].max():.3f}；"
-                   f"覆蓋格 {ok}/16（每格 ≥ {POSE_MIN} 筆，粗體 = 未覆蓋）；超出評估範圍 {outside} 筆\n")
+        out.append(f"**{NAME[obj]}位置**：x {xy[:,0].min():.3f}–{xy[:,0].max():.3f}，y {xy[:,1].min():.3f}–{xy[:,1].max():.3f}；"
+                   f"涵蓋格 {ok}/16（每格 ≥ {POSE_MIN} 筆，粗體 = 未涵蓋）；超出評估範圍 {outside} 筆\n")
         out.append(grid_table(cnt, *POSE[obj], POSE_N, lambda v: str(v or 0), "x", "y",
                               mark=lambda v: (v or 0) < POSE_MIN) + "\n")
     il = np.stack(ff["lighting.rect_light"].to_numpy())
@@ -65,8 +66,8 @@ def dataset_section(name):
         if c is not None:
             cnt[c] = cnt.get(c, 0) + 1
     ok = sum(1 for v in cnt.values() if v >= LIGHT_MIN)
-    out.append(f"**光照**：強度 {il[:,0].min():.0f}–{il[:,0].max():.0f}，色溫 {il[:,1].min():.0f}–{il[:,1].max():.0f} K；"
-               f"覆蓋格 {ok}/9（每格 ≥ {LIGHT_MIN} 筆）\n")
+    out.append(f"**燈光**：強度 {il[:,0].min():.0f}–{il[:,0].max():.0f}，色溫 {il[:,1].min():.0f}–{il[:,1].max():.0f} K；"
+               f"涵蓋格 {ok}/9（每格 ≥ {LIGHT_MIN} 筆）\n")
     out.append(grid_table(cnt, *LIGHT, LIGHT_N, lambda v: str(v or 0), "強度", "色溫 K", "{:.0f}", "{:.0f}",
                           mark=lambda v: (v or 0) < LIGHT_MIN) + "\n")
     bl = np.stack(ff["object_position.blue_cup"].to_numpy())[:, :2]
@@ -89,9 +90,9 @@ def rollout_section():
         for e in base:
             c = pose_cell(obj, e["factors"]["object_position"][obj])
             n[c] = n.get(c, 0) + 1
-        out.append(f"**{obj}：評估次數**\n")
+        out.append(f"**{NAME[obj]}：評估次數**\n")
         out.append(grid_table(n, *POSE[obj], POSE_N, lambda v: str(v or 0), "x", "y") + "\n")
-        out.append(f"**{obj}：各模型成功次數（順序 E1 · E2 · E3 · E4）/ 該格評估次數**\n")
+        out.append(f"**{NAME[obj]}：各模型成功次數（順序 E1 · E2 · E3 · E4）/ 該格評估次數**\n")
         succ = {}
         for k, eps in runs.items():
             for e in eps:
@@ -107,7 +108,7 @@ def rollout_section():
     for e in base:
         c = light_cell(e["factors"]["lighting"]["rect_light"])
         n[c] = n.get(c, 0) + 1
-    out.append("**光照：評估次數**\n")
+    out.append("**燈光：評估次數**\n")
     out.append(grid_table(n, *LIGHT, LIGHT_N, lambda v: str(v or 0), "強度", "色溫 K", "{:.0f}", "{:.0f}") + "\n")
     return "\n".join(out)
 
