@@ -81,7 +81,7 @@ def lim(r, pad):
 
 def fig_distribution(data):
     fig, axes = plt.subplots(len(DATASETS), 3, figsize=(10, 12.2), dpi=150)
-    heads = ["藍杯的起始位置", "粉杯的起始位置", "燈光（強度 × 色溫）"]
+    heads = ["藍杯的起始位置", "粉杯的起始位置", "光照（強度 × 色溫）"]
     for r, (tag, name) in enumerate(DATASETS):
         d = data[name]
         for c, key in enumerate(("blue_cup", "pink_cup", "light")):
@@ -99,15 +99,15 @@ def fig_distribution(data):
             grid(ax, xr, yr, n, cnt, m)
             ax.scatter(pts[:, 0], pts[:, 1], s=5, color=col, alpha=0.55, lw=0, zorder=2)
             ok = sum(1 for v in cnt.values() if v >= m)
-            ax.set_title(f"{tag}（{len(pts)} 集）｜達標格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
+            ax.set_title(f"{tag}（{len(pts)} 筆）｜覆蓋格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
             if r == 0:
                 ax.text(0, 1.22, heads[c], transform=ax.transAxes, fontsize=11, color=INK, weight="bold")
             if r == len(DATASETS) - 1:
                 ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8, color=INK2)
             ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=8, color=INK2)
             style(ax)
-    fig.text(0.01, 0.005, "黑框 = 公開 eval 的隨機範圍；格線 = 驗證規格的格子；淺綠格 = 這一格的示範數量達標"
-             "（位置每格 ≥ 3 集、燈光每格 ≥ 5 集）；每個點 = 一集示範的起始狀態。", fontsize=8, color=INK2)
+    fig.text(0.01, 0.005, "黑框 = 公開評估的隨機化範圍；格線 = 驗證規格的網格；淺綠格 = 此格示範數量達到覆蓋門檻"
+             "（位置每格 ≥ 3 筆、光照每格 ≥ 5 筆）；每個點 = 一筆示範資料的初始狀態。", fontsize=8, color=INK2)
     fig.tight_layout(rect=(0, 0.015, 1, 1))
     fig.savefig(OUT / "dataset_distribution.png")
     plt.close(fig)
@@ -123,9 +123,9 @@ def fig_success_bar(results):
         ax.text(xi, v + 2, f"{v}%", ha="center", fontsize=9, color=INK)
     ax.set_xticks(x, labels, fontsize=8, color=INK)
     ax.set_ylim(0, 110)
-    ax.set_ylabel("公開 eval 成功率（%）", fontsize=8, color=INK2)
+    ax.set_ylabel("公開評估成功率（%）", fontsize=8, color=INK2)
     ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
-    ax.set_title("各模型在公開 eval 的成功率（100 次，seed 42，每個模型的 100 種擺法都相同）",
+    ax.set_title("各策略模型的公開評估成功率（100 次 rollout，seed 42，初始條件完全相同）",
                  fontsize=9, color=INK, loc="left")
     style(ax)
     fig.tight_layout()
@@ -135,7 +135,7 @@ def fig_success_bar(results):
 
 def fig_eval_vs_data(data, rollouts):
     fig, axes = plt.subplots(3, len(MODELS), figsize=(15, 9.4), dpi=150)
-    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "燈光")]
+    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "光照")]
     for c, (label, ds, ts) in enumerate(MODELS):
         d, eps = data[ds], rollouts[ts]
         nsucc = sum(e["status"] == "succeeded" for e in eps)
@@ -155,16 +155,16 @@ def fig_eval_vs_data(data, rollouts):
             ax.scatter(ev[ok, 0], ev[ok, 1], s=22, marker="o", facecolor=GOOD, edgecolor="white", lw=0.6, zorder=4)
             ax.scatter(ev[~ok, 0], ev[~ok, 1], s=26, marker="x", color=BAD, lw=1.4, zorder=5)
             if r == 0:
-                ax.set_title(f"{label}\n成功 {nsucc}/100", fontsize=10, color=INK, loc="left")
+                ax.set_title(f"{label}\n成功率 {nsucc}/100", fontsize=10, color=INK, loc="left")
             if c == 0:
                 ax.set_ylabel(f"{rlab}\n" + ("色溫（K）" if key == "light" else "y（公尺）"), fontsize=9, color=INK)
             ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=7, color=INK2)
             style(ax)
     handles = [
-        plt.Line2D([], [], marker="o", ls="", markerfacecolor=GOOD, markeredgecolor="white", markersize=7, label="eval 成功"),
-        plt.Line2D([], [], marker="x", ls="", color=BAD, markersize=7, mew=1.4, label="eval 失敗"),
-        plt.Line2D([], [], marker="o", ls="", color="#9c9c9c", markersize=4, label="訓練資料的一集示範"),
-        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="訓練資料在這格達標"),
+        plt.Line2D([], [], marker="o", ls="", markerfacecolor=GOOD, markeredgecolor="white", markersize=7, label="評估成功"),
+        plt.Line2D([], [], marker="x", ls="", color=BAD, markersize=7, mew=1.4, label="評估失敗"),
+        plt.Line2D([], [], marker="o", ls="", color="#9c9c9c", markersize=4, label="訓練資料（一點 = 一筆示範）"),
+        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="訓練資料覆蓋此格"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
