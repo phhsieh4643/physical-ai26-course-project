@@ -357,7 +357,7 @@ def final_breakdown():
                 c["never"] += 1
     n = sum(c.values())
     parts = [("第 14 秒仍符合成功條件", c["ok"], BLUE),
-             ("曾符合條件，第 14 秒藍杯降至接近桌面高度", c["low"], ORANGE),
+             ("曾符合條件，第 14 秒兩杯高度差 < 3 cm", c["low"], ORANGE),
              ("曾符合條件，第 14 秒為其他位置", c["other"], YELLOW),
              ("取樣紀錄中未曾觀察到符合條件", c["never"], "#9aa4ae")]
     fig, ax = plt.subplots(figsize=(9, 2.4), dpi=200)
