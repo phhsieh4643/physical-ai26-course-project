@@ -159,8 +159,8 @@ def loss_vs_success():
     ax.set_xlabel("最終訓練損失（最後 200 個訓練步的平均）", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=c, label=l, ms=6) for c, l in
-                       [(BLUE, "第一階段（4 萬步，關閉增強）"), (AQUA, "消融實驗（4 萬步，關閉增強）")]] +
-                      [Line2D([0], [0], marker="s", ls="", color=ORANGE, label="第二階段（開啟增強）", ms=6)],
+                       [(BLUE, "E1～E3（4 萬步，關閉增強）"), (AQUA, "消融模型 NN～WW（4 萬步，關閉增強）")]] +
+                      [Line2D([0], [0], marker="s", ls="", color=ORANGE, label="完整補強、杯體對準模型（開啟增強）", ms=6)],
               fontsize=7.5, frameon=False, loc="center right")
     style(ax, grid="both")
     save(fig, "loss_vs_success.png")
@@ -273,25 +273,28 @@ def aug_split():
 # ---------------------------------------------------------------- 8. 兩項指標的判定方式
 def metric_timeline():
     fig, axes = plt.subplots(2, 1, figsize=(9, 3.3), dpi=200, sharex=True)
-    rows = [("官方任務成功率：20 秒內任一時刻符合條件即成功，並立即終止回合", "official"),
-            ("第 14 秒堆疊成功率：不提前終止，只看第 14 秒是否仍符合條件", "stack")]
+    rows = [("官方任務成功率：20 秒內任一時刻符合條件（x、y 各 ≤ 2 cm、高度差 8～10 cm）即成功，並立即終止回合", "official"),
+            ("第 14 秒堆疊成功率：不提前終止，以最後一筆位置紀錄判定（水平距離 ≤ 2 cm、高度差 8～10 cm）", "stack")]
     for ax, (title, kind) in zip(axes, rows):
         ax.set_xlim(0, 20.5); ax.set_ylim(0, 1)
         ax.axvspan(0, 9.2, color="#e8f0fb", lw=0)
         ax.text(4.6, 0.5, "夾取、搬運、下降", ha="center", va="center", fontsize=8, color=INK)
         ax.axvline(9.2, color=BLUE, lw=1.4)
-        ax.text(9.3, 0.88, "首次符合成功條件（示例）", fontsize=7.5, color=BLUE, va="top")
+        ax.text(9.3, 0.88, "首次符合官方條件（示例）" if kind == "official" else "首次符合判定條件（示例）",
+                fontsize=7.5, color=BLUE, va="top")
         if kind == "official":
             ax.axvspan(9.2, 20, facecolor="none", edgecolor="#c0c6cc", hatch="////", lw=0)
             ax.text(14.6, 0.5, "回合已終止（之後的釋放與傾倒不影響結果）", ha="center", va="center", fontsize=8, color=INK2)
             ax.axvline(20, color=INK2, lw=1, ls="--"); ax.text(19.9, 0.12, "20 秒上限", ha="right", fontsize=7.5, color=INK2)
         else:
             ax.axvspan(9.2, 14, color="#fdf1dc", lw=0)
-            ax.text(11.6, 0.5, "釋放、手臂離開\n（可能傾倒）", ha="center", va="center", fontsize=8, color=INK, linespacing=1.4)
-            ax.axvline(14, color=ORANGE, lw=1.6)
-            ax.text(14.1, 0.88, "第 14 秒判定", fontsize=7.5, color=ORANGE, va="top")
+            ax.text(11.4, 0.42, "釋放、手臂離開\n（可能傾倒）", ha="center", va="center", fontsize=8, color=INK, linespacing=1.4)
+            ax.axvline(13.75, color=ORANGE, lw=1.6)
+            ax.text(14.15, 0.88, "← 最後一筆紀錄 13.75 秒（第 14 秒判定）", fontsize=7.5, color=ORANGE, va="top", ha="left",
+                    bbox=dict(fc="white", ec="none", pad=1))
+            ax.axvline(14, color=INK2, lw=0.8, ls=":")
             ax.axvspan(14, 20, facecolor="none", edgecolor="#c0c6cc", hatch="////", lw=0)
-            ax.text(17, 0.5, "評估已結束", ha="center", va="center", fontsize=8, color=INK2)
+            ax.text(17, 0.35, "14 秒：評估結束", ha="center", va="center", fontsize=8, color=INK2)
         ax.set_yticks([]); ax.set_title(title, fontsize=8.8, color=INK, loc="left")
         style(ax, grid=None); ax.spines["left"].set_visible(False)
     axes[1].set_xlabel("回合時間（秒，概念示意）", fontsize=8, color=INK2)
@@ -306,7 +309,7 @@ def align_geometry():
     titles = ["(a) 夾取前位置對準（4.3）", "(b) 釋放前位置對準（4.5）", "(c) 杯體中心偏差補償（6.4）"]
     notes = ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
              "夾爪中心對準粉杯中心（≤ 8 mm）；\n藍杯在夾爪中的偏差 Δp 未處理\n（釋放偏差觀測範圍 0.7～1.5 cm）",
-             "夾爪目標改為 p_pink − Δp，\n使藍杯中心對準粉杯中心\n（偏差 ≤ 4 mm）才下降"]
+             "夾爪目標改為 $p_{\\mathrm{pink}}-\\Delta p$，\n使藍杯中心對準粉杯中心\n（偏差 ≤ 4 mm）才下降"]
     for ax, t, note, i in zip(axes, titles, notes, range(3)):
         ax.set_xlim(-3, 3); ax.set_ylim(-3.9, 3); ax.set_aspect("equal"); ax.axis("off")
         ax.set_title(t, fontsize=10, color=INK)
@@ -334,7 +337,7 @@ def align_geometry():
     fig.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK, ms=4.5, label="夾爪中心"),
                         Line2D([0], [0], marker="x", ls="", color=BLUE, ms=8, mew=1.8, label="藍杯中心（虛線輪廓）"),
                         Line2D([0], [0], marker="+", ls="", color=PINK, ms=10, mew=1.8, label="粉杯中心（實線輪廓）"),
-                        Line2D([0], [0], color="#9a6700", lw=1.3, label="Δp = p_blue − p_gripper")],
+                        Line2D([0], [0], color="#9a6700", lw=1.3, label="$\\Delta p = p_{\\mathrm{blue}} - p_{\\mathrm{gripper}}$")],
                loc="lower center", ncol=4, fontsize=8.5, frameon=False, bbox_to_anchor=(0.5, -0.05))
     save(fig, "align_geometry.png")
 

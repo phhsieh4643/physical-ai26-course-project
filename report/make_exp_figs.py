@@ -170,7 +170,10 @@ def parse_loss(path):
 
 
 def loss_curves():
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), dpi=200, sharey=True)
+    fig = plt.figure(figsize=(9, 7), dpi=200)
+    gs = fig.add_gridspec(2, 2, hspace=0.45, wspace=0.12)
+    a0 = fig.add_subplot(gs[0, :]); a1 = fig.add_subplot(gs[1, 0], sharey=a0); a2 = fig.add_subplot(gs[1, 1], sharey=a0)
+    axes = [a0, a1, a2]
     for name, color, label in [("final", BLUE, T["final"] + ("（訓練至 12 萬步）" if LANG == "zh" else " (120k)")),
                                ("act_cup_rel2", ORANGE, T["rel2"])]:
         s_, l = parse_loss(f"logs/train_{name}.log")
@@ -191,8 +194,9 @@ def loss_curves():
         ax.set_title(sub, color=INK, fontsize=9.5, loc="left")
         style(ax)
         ax.grid(True, axis="x", color=GRID, lw=0.6)
-        ax.legend(frameon=False, fontsize=7.5, loc="upper right")
-    axes[0].set_ylabel(T["loss"], color=INK2, fontsize=9)
+        ax.legend(frameon=False, fontsize=9, loc="upper right")
+    for ax in axes[:2]:
+        ax.set_ylabel(T["loss"], color=INK2, fontsize=9)
     fig.suptitle(T["loss_title"] + ("；括號內為最後一次記錄的損失（最後 200 步的平均）" if LANG == "zh" else ""), color=INK, fontsize=10, x=0.01, ha="left")
     save(fig, "exp_loss.png")
 

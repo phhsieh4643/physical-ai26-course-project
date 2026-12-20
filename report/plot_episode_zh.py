@@ -63,7 +63,7 @@ def main(root, ep, out):
     ax.legend(fontsize=7, frameon=False, ncol=4, loc="lower left", bbox_to_anchor=(0, -0.62))
     ax2 = fig.add_subplot(gs[2, 2:])
     ax2.plot(t, state[:, 7] * 100, color=JOINTS[0], lw=1.4)
-    ax2.set_title("夾爪手指位置（observation.state 第 8 維，cm）", fontsize=9, color=INK, loc="left")
+    ax2.set_title("單側夾爪手指位置（observation.state 第 8 維，cm）", fontsize=9, color=INK, loc="left")
     ax3 = fig.add_subplot(gs[3, 2:], sharex=ax2)
     ax3.step(t, (~closed).astype(float), color=GRIP, lw=1.3, where="post")
     ax3.set_yticks([0, 1]); ax3.set_yticklabels(["閉合", "打開"])

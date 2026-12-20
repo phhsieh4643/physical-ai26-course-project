@@ -196,7 +196,11 @@ def fig_coverage_heatmaps(data, datasets=DATASETS, fname="coverage_heatmaps.png"
                     tc = "white" if v >= m and norm(v) > 0.55 else INK
                     ax.text(i + 0.5, j + 0.5, str(v), ha="center", va="center", fontsize=10 if n == 3 else 9, color=tc)
             ax.set_xlim(0, n); ax.set_ylim(0, n); ax.set_aspect("equal")
-            ax.set_xticks([]); ax.set_yticks([])
+            (xr, yr) = LIGHT if key == "light" else POSE[key]
+            fx = (lambda v: f"{v:.0f}") if key == "light" else (lambda v: f"{v:.2f}")
+            ax.set_xticks(range(n + 1)); ax.set_xticklabels([fx(v) for v in np.linspace(*xr, n + 1)], fontsize=7.5, color=INK2)
+            ax.set_yticks(range(n + 1)); ax.set_yticklabels([fx(v) for v in np.linspace(*yr, n + 1)], fontsize=7.5, color=INK2)
+            ax.tick_params(length=2)
             for sp in ax.spines.values():
                 sp.set_visible(False)
             ok = sum(1 for v in cnt.values() if v >= m)
@@ -204,14 +208,22 @@ def fig_coverage_heatmaps(data, datasets=DATASETS, fname="coverage_heatmaps.png"
             if r == 0:
                 ax.text(0, 1.22, head, transform=ax.transAxes, fontsize=11.5, color=INK, weight="bold")
             if c == 0:
-                ax.text(-0.25, 0.5, f"{tag}\n（{len(data[name]['light'])} 筆）", transform=ax.transAxes, fontsize=11,
+                ax.text(-0.42, 0.5, f"{tag}\n（{len(data[name]['light'])} 筆）", transform=ax.transAxes, fontsize=11,
                         color=INK, weight="bold", ha="center", va="center", linespacing=1.5)
-            ax.set_xlabel("強度 →" if key == "light" else "x →", fontsize=8.5, color=INK2)
-            ax.set_ylabel("色溫 →" if key == "light" else "y →", fontsize=8.5, color=INK2)
+            ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8.5, color=INK2)
+            ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=8.5, color=INK2)
     handles = [Rectangle((0, 0), 1, 1, fc="#f4f4f4", label="0 筆"), Rectangle((0, 0), 1, 1, fc="#fbd9b6", label="有資料但未達門檻"),
-               Rectangle((0, 0), 1, 1, fc="#7fc28f", label="達到門檻（顏色越深筆數越多；同一欄色階相同）")]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=10)
-    fig.tight_layout(rect=(0.04, 0.03, 1, 1))
+               Rectangle((0, 0), 1, 1, fc="#7fc28f", label="達到門檻（色階見上方，同一欄相同）")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=10, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0.07, 0.1, 1, 1))
+    import matplotlib.cm as cm
+    for c, (key, _) in enumerate(keys):
+        m = LIGHT_MIN if key == "light" else POSE_MIN
+        pos = axes[-1, c].get_position()
+        cax = fig.add_axes([pos.x0, 0.062, pos.width, 0.008])
+        cb = fig.colorbar(cm.ScalarMappable(norm=Normalize(m, vmax[key]), cmap=greens), cax=cax, orientation="horizontal")
+        cb.ax.tick_params(labelsize=7.5, colors=INK2); cb.outline.set_visible(False)
+        cb.set_label("達到門檻的分區：示範筆數", fontsize=8, color=INK2, labelpad=2)
     fig.savefig(OUT / fname)
     plt.close(fig)
 
