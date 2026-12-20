@@ -120,14 +120,15 @@ def h50_timeline():
 def abl_interaction():
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.3), dpi=200, sharey=True)
     for ax, metric, title in [(axes[0], "official", OFFICIAL), (axes[1], "stable", STACK)]:
-        for light, color, keys in [("光照窄", BLUE, ("abl_NN", "abl_WN")), ("光照寬", ORANGE, ("abl_NW", "abl_WW"))]:
+        for light, color, keys in [("窄光照範圍", BLUE, ("abl_NN", "abl_WN")), ("寬光照範圍", ORANGE, ("abl_NW", "abl_WW"))]:
             ys = [m(k, metric)[0] for k in keys]; es = [m(k, metric)[1] for k in keys]
-            ax.errorbar([0, 1], ys, yerr=es, color=color, lw=2, marker="o" if light == "光照窄" else "s",
+            ax.errorbar([0, 1], ys, yerr=es, color=color, lw=2, marker="o" if light == "窄光照範圍" else "s",
                         ms=6, mec="white", mew=1.2, capsize=3, elinewidth=1)
             ax.annotate(f"{light} {ys[1]:.1f}%", (1, ys[1]), textcoords="offset points",
-                        xytext=(8, 6 if light == "光照寬" else -10), fontsize=8, color=INK)
-        ax.set_xticks([0, 1]); ax.set_xticklabels(["杯體位置窄", "杯體位置寬"], fontsize=8.5)
-        ax.set_xlim(-0.25, 1.55); ax.set_ylim(0, 100)
+                        xytext=(8, 6 if light == "寬光照範圍" else -10), fontsize=8, color=INK)
+        ax.set_xticks([0, 1]); ax.set_xticklabels(["窄", "寬"], fontsize=8.5)
+        ax.set_xlabel("杯體位置取樣範圍", fontsize=8.5, color=INK2)
+        ax.set_xlim(-0.25, 1.75); ax.set_ylim(0, 100)
         ax.set_title(title, fontsize=9.5, color=INK, loc="left")
         style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
@@ -169,11 +170,14 @@ def tradeoff_scatter():
         ax.errorbar(x, y, xerr=xe, yerr=ye, color=c, marker=mk, ms=8, mec="white", mew=1.2,
                     elinewidth=0.9, capsize=2.5, ls="none", zorder=3)
         ax.annotate(name, (x, y), textcoords="offset points", xytext=off[k], fontsize=7.5, color=INK)
+    front = sorted([m(k, "official")[0], m(k, "stable")[0]] for k in ("final60k_h50", "rel2_80k_h50", "rel2_80k"))
+    ax.plot([p[0] for p in front], [p[1] for p in front], color=INK2, lw=1, ls="--", zorder=1)
     ax.set_xlim(90, 101.5); ax.set_ylim(30, 75)
     ax.set_xlabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2); ax.set_ylabel(STACK + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK2, label="每 100 步重新預測", ms=6),
-                       Line2D([0], [0], marker="^", ls="", color=INK2, label="每 50 步重新預測", ms=6)],
+                       Line2D([0], [0], marker="^", ls="", color=INK2, label="每 50 步重新預測", ms=6),
+                       Line2D([0], [0], color=INK2, ls="--", lw=1, label="Pareto 前緣（依平均值）")],
               fontsize=7.5, frameon=False, loc="lower left")
     style(ax, grid="both")
     save(fig, "tradeoff_scatter.png")
@@ -226,5 +230,87 @@ def release_scatter():
           f"repeated gripper {sum(r[3] > 2 for r in bad)}")
 
 
+# ---------------------------------------------------------------- 7. 影像增強（兩項指標分開）
+def aug_split():
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), dpi=200, sharey=True)
+    groups = [("WN\n窄光照範圍", "abl_WN", "abl_WN_aug"), ("WW\n寬光照範圍", "abl_WW", "abl_WW_aug")]
+    for ax, metric, title in [(axes[0], "official", OFFICIAL), (axes[1], "stable", STACK)]:
+        for i, (lab, k0, k1) in enumerate(groups):
+            for dx, k, c, name in [(-0.19, k0, BLUE, "關閉影像增強"), (0.19, k1, ORANGE, "開啟影像增強")]:
+                y, e = m(k, metric)
+                ax.bar(i + dx, y, width=0.34, color=c, label=name if i == 0 else None)
+                ax.errorbar(i + dx, y, yerr=e, color=INK, lw=0.9, capsize=3)
+                ax.text(i + dx, y + e + 2, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
+        ax.set_xticks([0, 1]); ax.set_xticklabels([g[0] for g in groups], fontsize=8.5)
+        ax.set_ylim(0, 105); ax.set_title(title, fontsize=9.5, color=INK, loc="left")
+        style(ax)
+    axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
+    axes[1].legend(frameon=False, fontsize=7.5, loc="upper left")
+    save(fig, "aug_split.png")
+
+
+# ---------------------------------------------------------------- 8. 兩項指標的判定方式
+def metric_timeline():
+    fig, axes = plt.subplots(2, 1, figsize=(9, 3.3), dpi=200, sharex=True)
+    rows = [("官方任務成功率：20 秒內任一時刻符合條件即成功，並立即終止回合", "official"),
+            ("第 14 秒堆疊成功率：不提前終止，只看第 14 秒是否仍符合條件", "stack")]
+    for ax, (title, kind) in zip(axes, rows):
+        ax.set_xlim(0, 20.5); ax.set_ylim(0, 1)
+        ax.axvspan(0, 9.2, color="#e8f0fb", lw=0)
+        ax.text(4.6, 0.5, "夾取、搬運、下降", ha="center", va="center", fontsize=8, color=INK)
+        ax.axvline(9.2, color=BLUE, lw=1.4)
+        ax.text(9.3, 0.88, "首次符合成功條件", fontsize=7.5, color=BLUE, va="top")
+        if kind == "official":
+            ax.axvspan(9.2, 20, facecolor="none", edgecolor="#c0c6cc", hatch="////", lw=0)
+            ax.text(14.6, 0.5, "回合已終止（之後的釋放與傾倒不影響結果）", ha="center", va="center", fontsize=8, color=INK2)
+            ax.axvline(20, color=INK2, lw=1, ls="--"); ax.text(19.9, 0.12, "20 秒上限", ha="right", fontsize=7.5, color=INK2)
+        else:
+            ax.axvspan(9.2, 14, color="#fdf1dc", lw=0)
+            ax.text(11.6, 0.5, "釋放、手臂離開\n（可能傾倒）", ha="center", va="center", fontsize=8, color=INK, linespacing=1.4)
+            ax.axvline(14, color=ORANGE, lw=1.6)
+            ax.text(14.1, 0.88, "第 14 秒判定", fontsize=7.5, color=ORANGE, va="top")
+        ax.set_yticks([]); ax.set_title(title, fontsize=8.8, color=INK, loc="left")
+        style(ax, grid=None); ax.spines["left"].set_visible(False)
+    axes[1].set_xlabel("回合時間（秒，概念示意）", fontsize=8, color=INK2)
+    save(fig, "metric_timeline.png")
+
+
+# ---------------------------------------------------------------- 9. 三種位置對準策略（俯視示意）
+def align_geometry():
+    from matplotlib.patches import Circle, Rectangle
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.6), dpi=200)
+    titles = ["夾取前位置對準（4.3）", "釋放前位置對準（4.5）", "杯體中心偏差補償（6.4）"]
+    notes = ["夾爪中心對準藍杯中心\n（誤差 < 8 mm）才下降夾取",
+             "夾爪中心對準粉杯中心\n（誤差 < 8 mm）才下降；\n藍杯在夾爪中的偏差未處理",
+             "以藍杯相對夾爪的偏差修正目標，\n使藍杯中心對準粉杯中心\n（誤差 < 4 mm）才下降"]
+    for ax, t, note, i in zip(axes, titles, notes, range(3)):
+        ax.set_xlim(-3, 3); ax.set_ylim(-3.6, 3); ax.set_aspect("equal"); ax.axis("off")
+        ax.set_title(t, fontsize=9.5, color=INK)
+        if i == 0:
+            ax.add_patch(Circle((0, 0), 1.6, fc=BLUE, alpha=0.25, ec=BLUE, lw=1.2))
+            grip = (0, 0)
+        else:
+            ax.add_patch(Circle((0, 0), 1.6, fc="#f7a8c4", alpha=0.35, ec="#d6336c", lw=1.2))
+            ax.plot(0, 0, marker="+", color="#d6336c", ms=10, mew=1.5)
+            blue = (0.55, 0.25) if i == 1 else (0, 0)
+            grip = (0, 0) if i == 1 else (-0.55, -0.25)
+            ax.add_patch(Circle(blue, 1.6, fc=BLUE, alpha=0.25, ec=BLUE, lw=1.2, ls="--"))
+            ax.plot(*blue, marker="x", color=BLUE, ms=8, mew=1.5)
+            if i == 1:
+                ax.annotate("", xy=blue, xytext=(0, 0), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.9))
+                ax.text(0.9, 0.75, "0.7～1.5 cm", fontsize=7.5, color=INK)
+        for dy in (-1.75, 1.75):
+            ax.add_patch(Rectangle((grip[0] - 0.35, grip[1] + dy - 0.18), 0.7, 0.36, fc="#8c959f", ec="none"))
+        ax.plot(*grip, marker="o", color=INK, ms=4)
+        ax.text(0, -2.6, note, ha="center", va="top", fontsize=7.8, color=INK, linespacing=1.4)
+    from matplotlib.lines import Line2D
+    fig.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK, ms=4, label="夾爪中心"),
+                        Line2D([0], [0], marker="x", ls="", color=BLUE, ms=7, label="藍杯中心"),
+                        Line2D([0], [0], marker="+", ls="", color="#d6336c", ms=9, label="粉杯中心")],
+               loc="lower center", ncol=3, fontsize=8, frameon=False, bbox_to_anchor=(0.5, -0.04))
+    save(fig, "align_geometry.png")
+
+
 if __name__ == "__main__":
     flow_loop(); h50_timeline(); abl_interaction(); loss_vs_success(); tradeoff_scatter(); release_scatter()
+    aug_split(); metric_timeline(); align_geometry()
