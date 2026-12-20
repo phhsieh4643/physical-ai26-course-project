@@ -339,6 +339,41 @@ def env_overview():
     save(fig, "env_overview.png")
 
 
+# ---------------------------------------------------------------- 11. 最終提交模型第 14 秒的結果分類
+def final_breakdown():
+    def good(r):
+        return math.hypot(r[1], r[2]) <= 0.02 and 0.08 <= r[3] <= 0.10
+    dirs = ["report/rollout_frames/stable_rel2_80k_s42", "report/rollout_frames/stable_rel2_80k_s7"] + \
+        [f"report/rollout_frames/seeds/stable_rel2_80k_s{k}" for k in (1, 2, 3)]
+    c = dict(ok=0, low=0, other=0, never=0)
+    for d in dirs:
+        for e in sorted(glob.glob(d + "/ep*")):
+            L = [list(map(float, l.split())) for l in open(e + "/rel.txt")]
+            if good(L[-1]):
+                c["ok"] += 1
+            elif any(good(r) for r in L):
+                c["low" if L[-1][3] < 0.03 else "other"] += 1
+            else:
+                c["never"] += 1
+    n = sum(c.values())
+    parts = [("第 14 秒仍符合成功條件", c["ok"], BLUE),
+             ("曾符合條件，第 14 秒藍杯降至接近桌面高度", c["low"], ORANGE),
+             ("曾符合條件，第 14 秒為其他位置", c["other"], YELLOW),
+             ("取樣紀錄中未曾觀察到符合條件", c["never"], "#9aa4ae")]
+    fig, ax = plt.subplots(figsize=(9, 2.4), dpi=200)
+    left = 0
+    for name, v, col in parts:
+        ax.barh(0, v, left=left, color=col, edgecolor="white", lw=2, height=0.55, label=f"{name}：{v} 回合（{100*v/n:.1f}%）")
+        if v >= 30:
+            ax.text(left + v / 2, 0, str(v), ha="center", va="center", fontsize=9, color="white", fontweight="bold")
+        left += v
+    ax.set_xlim(0, n); ax.set_yticks([]); ax.set_title(f"最終提交模型：第 14 秒的結果（5 組評估種子，共 {n} 回合）", fontsize=9, color=INK, loc="left")
+    style(ax, grid=None); ax.spines["left"].set_visible(False)
+    ax.legend(fontsize=7.8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.35), ncol=2)
+    save(fig, "final_breakdown.png")
+    print(c)
+
+
 if __name__ == "__main__":
     flow_loop(); h50_timeline(); abl_interaction(); loss_vs_success(); tradeoff_scatter(); release_scatter()
-    aug_split(); metric_timeline(); align_geometry(); env_overview()
+    aug_split(); metric_timeline(); align_geometry(); env_overview(); final_breakdown()
