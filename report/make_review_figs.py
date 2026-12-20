@@ -138,20 +138,22 @@ def abl_interaction():
 # ---------------------------------------------------------------- 4. 訓練損失 vs 成功率
 def loss_vs_success():
     pts = [("基準 E1", 0.035, 2, BLUE), ("分布補強 E2", 0.040, 81, BLUE), ("等量對照 E3", 0.037, 4, BLUE),
-           ("NN、NW", 0.038, SEED["abl_NN"]["official"]["mean"], AQUA),
-           ("WN", 0.040, SEED["abl_WN"]["official"]["mean"], AQUA), ("WW", 0.039, SEED["abl_WW"]["official"]["mean"], AQUA),
+           ("NN、NW", 0.038, SEED["abl_NN"]["official"]["per_seed"]["42"], AQUA), ("", 0.038, SEED["abl_NW"]["official"]["per_seed"]["42"], AQUA),
+           ("WN", 0.040, SEED["abl_WN"]["official"]["per_seed"]["42"], AQUA), ("WW", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA),
            ("完整補強 12 萬步", 0.035, 94, ORANGE), ("杯體對準 8 萬步", 0.038, 100, ORANGE)]
-    off = {"基準 E1": (-6, 6), "等量對照 E3": (-28, 8), "NN、NW": (6, 6),
+    off = {"基準 E1": (-6, 6), "等量對照 E3": (-28, 8), "NN、NW": (6, 8), "": (0, 0),
            "分布補強 E2": (6, -10), "WN": (-22, 4), "WW": (6, 2), "完整補強 12 萬步": (6, -10), "杯體對準 8 萬步": (6, 0)}
     fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=200)
     for name, x, y, c in pts:
-        ax.scatter(x, y, s=46, color=c, edgecolor="white", lw=1.2, zorder=3)
+        aug = c == ORANGE  # 完整補強、杯體對準模型開啟影像增強
+        ax.scatter(x, y, s=52, color=c, marker="s" if aug else "o", edgecolor="white", lw=1.2, zorder=3)
         ax.annotate(name, (x, y), textcoords="offset points", xytext=off[name], fontsize=7.5, color=INK)
     ax.set_xlim(0.0335, 0.0415); ax.set_ylim(-5, 108)
     ax.set_xlabel("最終訓練損失", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=c, label=l, ms=6) for c, l in
-                       [(BLUE, "第一階段（4 萬步）"), (AQUA, "消融實驗（4 萬步）"), (ORANGE, "第二階段")]],
+                       [(BLUE, "第一階段（4 萬步，關閉增強）"), (AQUA, "消融實驗（4 萬步，關閉增強）")]] +
+                      [Line2D([0], [0], marker="s", ls="", color=ORANGE, label="第二階段（開啟增強）", ms=6)],
               fontsize=7.5, frameon=False, loc="center right")
     style(ax, grid="both")
     save(fig, "loss_vs_success.png")
@@ -213,7 +215,10 @@ def release_scatter():
             if flips > 2:
                 ax.scatter(xy, tilt, s=190, facecolor="none", edgecolor=INK2, lw=0.9, zorder=2)
     ax.axvline(1.2, color=INK2, lw=0.8, ls="--")
-    ax.text(1.23, 7.9, "1.2 cm", fontsize=7.5, color=INK2)
+    ax.text(1.23, 7.3, "1.2 cm（觀察後選定的分析分界）", fontsize=7.5, color=INK2)
+    lo = [r for r in rows if r[0] < 1.2]; hi = [r for r in rows if r[0] >= 1.2]
+    ax.text(0.6, 8.25, f"未維持堆疊 {sum(not r[2] for r in lo)}/{len(lo)}", ha="center", fontsize=8, color=INK)
+    ax.text(1.85, 8.25, f"未維持堆疊 {sum(not r[2] for r in hi)}/{len(hi)}", ha="center", fontsize=8, color=INK)
     ax.set_xlabel("首次釋放時兩杯的水平偏差（cm）", fontsize=8.5, color=INK2)
     ax.set_ylabel("首次釋放時藍杯的傾斜角度（°）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
@@ -221,7 +226,7 @@ def release_scatter():
                        Line2D([0], [0], marker="X", ls="", color=ORANGE, label="第 14 秒未維持堆疊", ms=7),
                        Line2D([0], [0], marker="o", ls="", mfc="none", mec=INK2, label="夾爪反覆開合", ms=10)],
               fontsize=7.5, frameon=False, loc="lower right")
-    ax.set_xlim(0, 2.5); ax.set_ylim(2.5, 8.5)
+    ax.set_xlim(0, 2.5); ax.set_ylim(2.5, 8.6)
     style(ax, grid="both")
     save(fig, "release_scatter.png")
     ok = [r for r in rows if r[2]]; bad = [r for r in rows if not r[2]]
@@ -311,6 +316,29 @@ def align_geometry():
     save(fig, "align_geometry.png")
 
 
+# ---------------------------------------------------------------- 10. 任務環境（實際模擬畫面＋標註）
+def env_overview():
+    import matplotlib.image as mpimg
+    d = "report/rollout_frames/stable_rel2_80k_s42/ep000"
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), dpi=200)
+    panels = [("front_0000.png", "正面相機（observation.images.front）",
+               [("Franka Panda 機械手臂", (372, 175), (470, 70)), ("粉杯", (253, 278), (120, 215)),
+                ("藍杯（要夾起的杯子）", (271, 287), (150, 360)), ("桌面（工作區域）", (330, 380), (380, 440))]),
+              ("wrist_0000.png", "腕部相機（observation.images.wrist）",
+               [("藍杯", (243, 172), (110, 80)), ("粉杯", (357, 155), (470, 70)), ("夾爪手指", (140, 372), (60, 300)),
+                ("夾爪手指", (490, 372), (520, 300))])]
+    for ax, (fn, title, labels) in zip(axes, panels):
+        ax.imshow(mpimg.imread(f"{d}/{fn}")); ax.set_xticks([]); ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_color(GRID)
+        ax.set_title(title, fontsize=9, color=INK, loc="left")
+        for text, xy, xyt in labels:
+            ax.annotate(text, xy=xy, xytext=xyt, fontsize=8, color=INK,
+                        bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#8c959f", lw=0.6, alpha=0.92),
+                        arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.8, shrinkA=0, shrinkB=2))
+    save(fig, "env_overview.png")
+
+
 if __name__ == "__main__":
     flow_loop(); h50_timeline(); abl_interaction(); loss_vs_success(); tradeoff_scatter(); release_scatter()
-    aug_split(); metric_timeline(); align_geometry()
+    aug_split(); metric_timeline(); align_geometry(); env_overview()
