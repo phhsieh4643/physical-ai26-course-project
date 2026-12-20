@@ -25,18 +25,18 @@ for fam in ("Noto Sans CJK TC", "Noto Sans Mono CJK TC", "Noto Serif CJK TC"):
 plt.rcParams["axes.unicode_minus"] = False
 
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
-BLUE_CUP, PINK_CUP, LIGHT_PT = "#257de0", "#e24d8b", "#666666"
+BLUE_CUP, PINK_CUP, LIGHT_PT = "#257de0", "#e24d8b", "#3a3a3a"
 GOOD, BAD = "#0aac23", "#dc3c3d"          # status colors, always paired with marker shape
-COVER = "#d8f0dc"                          # cell that meets the spec minimum
+COVER = "#cdebd3"                          # cell that meets the spec minimum
 OUT = Path("report/figures/zh")
 
 DATASETS = [("v1", "cup_v1"), ("v2", "cup_v2"), ("v3", "cup_v3"), ("final", "cup_final")]
 MODELS = [  # label, training dataset, rollout log
-    ("E1：用 v1 訓練", "cup_v1", "20261215-155055"),
-    ("E2：用 v2 訓練", "cup_v2", "20261215-172021"),
-    ("E3：用 v3 訓練", "cup_v3", "20261215-191619"),
-    ("E4：v2 + 影像增強", "cup_v2", "20261216-003608"),
-    ("Final：用 final 訓練（6 萬步）", "cup_final", "20261216-090251"),
+    ("E1 基準模型（v1）", "cup_v1", "20261215-155055"),
+    ("E2 分布補強模型（v2）", "cup_v2", "20261215-172021"),
+    ("E3 等量對照模型（v3）", "cup_v3", "20261215-191619"),
+    ("E4 訓練設定調整模型（v2）", "cup_v2", "20261216-003608"),
+    ("完整補強模型（final，6 萬步）", "cup_final", "20261216-090251"),
 ]
 
 
@@ -45,7 +45,7 @@ def style(ax):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
         ax.spines[s].set_color(GRID)
-    ax.tick_params(colors=INK2, labelsize=7)
+    ax.tick_params(colors=INK2, labelsize=8.5)
 
 
 def grid(ax, xr, yr, n, counts=None, minimum=None):
@@ -80,8 +80,8 @@ def lim(r, pad):
 
 
 def fig_distribution(data, datasets=DATASETS, fname="dataset_distribution.png"):
-    fig, axes = plt.subplots(len(datasets), 3, figsize=(10, 3.05 * len(datasets)), dpi=150)
-    heads = ["藍杯的起始位置", "粉杯的起始位置", "燈光（強度 × 色溫）"]
+    fig, axes = plt.subplots(len(datasets), 3, figsize=(11.5, 3.3 * len(datasets) + 0.4), dpi=150, squeeze=False)
+    heads = ["藍杯的初始位置", "粉杯的初始位置", "光照條件（強度 × 色溫）"]
     for r, (tag, name) in enumerate(datasets):
         d = data[name]
         for c, key in enumerate(("blue_cup", "pink_cup", "light")):
@@ -97,46 +97,48 @@ def fig_distribution(data, datasets=DATASETS, fname="dataset_distribution.png"):
                 ax.set_xlim(*lim(xr, 0.015)); ax.set_ylim(*lim(yr, 0.015)); ax.set_aspect("equal")
             cnt = counts(d, key)
             grid(ax, xr, yr, n, cnt, m)
-            ax.scatter(pts[:, 0], pts[:, 1], s=5, color=col, alpha=0.55, lw=0, zorder=2)
+            ax.scatter(pts[:, 0], pts[:, 1], s=6, color=col, alpha=0.5, lw=0, zorder=2)
             ok = sum(1 for v in cnt.values() if v >= m)
-            ax.set_title(f"{tag}（{len(pts)} 筆）｜涵蓋格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
+            ax.set_title(f"涵蓋分區 {ok}/{n * n}", fontsize=10, color=INK, loc="left")
             if r == 0:
-                ax.text(0, 1.22, heads[c], transform=ax.transAxes, fontsize=11, color=INK, weight="bold")
-            if r == len(datasets) - 1:
-                ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8, color=INK2)
-            ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=8, color=INK2)
+                ax.text(0, 1.2, heads[c], transform=ax.transAxes, fontsize=12, color=INK, weight="bold")
+            if c == 0:
+                ax.text(-0.5, 0.5, f"{tag}\n（{len(pts)} 筆）", transform=ax.transAxes, fontsize=11.5,
+                        color=INK, weight="bold", ha="center", va="center", linespacing=1.5)
+            ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=9, color=INK2)
+            ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=9, color=INK2)
             style(ax)
-    fig.text(0.01, 0.005, "黑框 = 公開評估的隨機範圍；格線 = 驗證規格的網格；淺綠格 = 此格示範數量足夠"
-             "（位置每格 ≥ 3 筆、燈光每格 ≥ 5 筆）；每個點 = 一筆示範的初始狀態。", fontsize=8, color=INK2)
-    fig.tight_layout(rect=(0, 0.015, 1, 1))
+    fig.text(0.01, 0.004, "黑框 = 評估範圍；格線 = 驗證規格的分區；淺綠色分區 = 達到最低樣本數門檻（位置每區 ≥ 3 筆、光照每區 ≥ 5 筆），"
+             "不代表模型已充分學習該區域；每個點 = 一筆示範的初始條件。", fontsize=10, color=INK2)
+    fig.tight_layout(rect=(0.06, 0.015, 1, 1))
     fig.savefig(OUT / fname)
     plt.close(fig)
 
 
-def fig_success_bar(results):
-    fig, ax = plt.subplots(figsize=(7.2, 3.2), dpi=150)
-    labels = [m[0].replace("：", "\n") for m in MODELS]
-    vals = [results[m[2]][0] for m in MODELS]
+def fig_success_bar(results, data):
+    fig, ax = plt.subplots(figsize=(6.4, 3.4), dpi=150)
+    models = MODELS[:3]
+    labels = [f"{m[0].split('（')[0]}\n（{m[1].replace('cup_', '')}，{len(data[m[1]]['light'])} 筆）" for m in models]
+    vals = [results[m[2]][0] for m in models]
     x = np.arange(len(vals))
-    ax.bar(x, vals, width=0.55, color=BLUE_CUP, zorder=2)
+    ax.bar(x, vals, width=0.5, color=BLUE_CUP, zorder=2)
     for xi, v in zip(x, vals):
-        ax.text(xi, v + 2, f"{v}%", ha="center", fontsize=9, color=INK)
-    ax.set_xticks(x, labels, fontsize=8, color=INK)
-    ax.set_ylim(0, 110)
-    ax.set_ylabel("公開評估成功率（%）", fontsize=8, color=INK2)
+        ax.text(xi, v + 2, f"{v}%", ha="center", fontsize=10, color=INK)
+    ax.set_xticks(x, labels, fontsize=9.5, color=INK)
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("官方任務成功率（%）", fontsize=9.5, color=INK2)
     ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
-    ax.set_title("各策略模型的公開評估成功率（100 次 rollout，seed 42，初始條件完全相同）",
-                 fontsize=9, color=INK, loc="left")
+    ax.set_title("訓練資料數量與分布範圍的比較（種子 42，各 100 回合）", fontsize=10, color=INK, loc="left")
     style(ax)
     fig.tight_layout()
     fig.savefig(OUT / "success_rate.png")
     plt.close(fig)
 
 
-def fig_eval_vs_data(data, rollouts):
-    fig, axes = plt.subplots(3, len(MODELS), figsize=(15, 9.4), dpi=150)
-    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "燈光")]
-    for c, (label, ds, ts) in enumerate(MODELS):
+def fig_eval_vs_data(data, rollouts, models=MODELS, fname="eval_vs_data.png"):
+    fig, axes = plt.subplots(3, len(models), figsize=(3.4 * len(models) + 1.2, 10), dpi=150)
+    rows = [("blue_cup", "藍杯位置"), ("pink_cup", "粉杯位置"), ("light", "光照條件")]
+    for c, (label, ds, ts) in enumerate(models):
         d, eps = data[ds], rollouts[ts]
         nsucc = sum(e["status"] == "succeeded" for e in eps)
         for r, (key, rlab) in enumerate(rows):
@@ -150,38 +152,80 @@ def fig_eval_vs_data(data, rollouts):
                 ev = np.array([e["factors"]["object_position"][key][:2] for e in eps])
                 ax.set_xlim(*lim(xr, 0.015)); ax.set_ylim(*lim(yr, 0.015)); ax.set_aspect("equal")
             grid(ax, xr, yr, n, counts(d, key), m)
-            ax.scatter(d[key][:, 0], d[key][:, 1], s=3, color="#9c9c9c", alpha=0.35, lw=0, zorder=1)
+            ax.scatter(d[key][:, 0], d[key][:, 1], s=3, color="#b8b8b8", alpha=0.3, lw=0, zorder=1)
             ok = np.array([e["status"] == "succeeded" for e in eps])
-            ax.scatter(ev[ok, 0], ev[ok, 1], s=22, marker="o", facecolor=GOOD, edgecolor="white", lw=0.6, zorder=4)
-            ax.scatter(ev[~ok, 0], ev[~ok, 1], s=26, marker="x", color=BAD, lw=1.4, zorder=5)
+            ax.scatter(ev[ok, 0], ev[ok, 1], s=34, marker="o", facecolor="#078a1c", edgecolor="white", lw=0.7, zorder=4)
+            ax.scatter(ev[~ok, 0], ev[~ok, 1], s=40, marker="x", color=BAD, lw=1.6, zorder=5)
             if r == 0:
-                ax.set_title(f"{label}\n成功率 {nsucc}/100", fontsize=10, color=INK, loc="left")
+                ax.set_title(f"{label}\n官方任務成功率 {nsucc}%", fontsize=10.5, color=INK, loc="left")
             if c == 0:
                 ax.set_ylabel(f"{rlab}\n" + ("色溫（K）" if key == "light" else "y（公尺）"), fontsize=9, color=INK)
-            ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=7, color=INK2)
+            ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8.5, color=INK2)
             style(ax)
     handles = [
-        plt.Line2D([], [], marker="o", ls="", markerfacecolor=GOOD, markeredgecolor="white", markersize=7, label="評估成功"),
-        plt.Line2D([], [], marker="x", ls="", color=BAD, markersize=7, mew=1.4, label="評估失敗"),
-        plt.Line2D([], [], marker="o", ls="", color="#9c9c9c", markersize=4, label="訓練資料（一點 = 一筆示範）"),
-        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="訓練資料涵蓋此格"),
+        plt.Line2D([], [], marker="o", ls="", markerfacecolor="#078a1c", markeredgecolor="white", markersize=8, label="成功的評估回合"),
+        plt.Line2D([], [], marker="x", ls="", color=BAD, markersize=8, mew=1.6, label="失敗的評估回合"),
+        plt.Line2D([], [], marker="o", ls="", color="#b8b8b8", markersize=4, label="訓練資料（一點 = 一筆示範）"),
+        Rectangle((0, 0), 1, 1, facecolor=COVER, edgecolor="#bbbbbb", label="達到最低樣本數門檻的分區"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=9)
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=10)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(OUT / "eval_vs_data.png")
+    fig.savefig(OUT / fname)
+    plt.close(fig)
+
+
+def fig_coverage_heatmaps(data, datasets=DATASETS, fname="coverage_heatmaps.png"):
+    """附錄 C.3：各分區的示範筆數。同一欄使用相同色階；0 筆、未達門檻、達到門檻以不同顏色區分。"""
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+    keys = [("blue_cup", "藍杯位置（門檻 ≥ 3 筆）"), ("pink_cup", "粉杯位置（門檻 ≥ 3 筆）"), ("light", "光照條件（門檻 ≥ 5 筆）")]
+    greens = LinearSegmentedColormap.from_list("g", ["#d6f0db", "#1a7f37"])
+    vmax = {k: max(max(counts(data[n], k).values()) for _, n in datasets) for k, _ in keys}
+    fig, axes = plt.subplots(len(datasets), 3, figsize=(11, 3.1 * len(datasets) + 0.6), dpi=150, squeeze=False)
+    for r, (tag, name) in enumerate(datasets):
+        for c, (key, head) in enumerate(keys):
+            ax = axes[r, c]
+            n = LIGHT_N if key == "light" else POSE_N
+            m = LIGHT_MIN if key == "light" else POSE_MIN
+            cnt = counts(data[name], key)
+            norm = Normalize(m, vmax[key])
+            for i in range(n):
+                for j in range(n):
+                    v = cnt.get((i, j), 0)
+                    fc = "#f4f4f4" if v == 0 else ("#fbd9b6" if v < m else greens(norm(v)))
+                    ax.add_patch(Rectangle((i, j), 1, 1, fc=fc, ec="white", lw=2))
+                    tc = "white" if v >= m and norm(v) > 0.55 else INK
+                    ax.text(i + 0.5, j + 0.5, str(v), ha="center", va="center", fontsize=10 if n == 3 else 9, color=tc)
+            ax.set_xlim(0, n); ax.set_ylim(0, n); ax.set_aspect("equal")
+            ax.set_xticks([]); ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+            ok = sum(1 for v in cnt.values() if v >= m)
+            ax.set_title(f"涵蓋分區 {ok}/{n * n}", fontsize=10, color=INK, loc="left")
+            if r == 0:
+                ax.text(0, 1.22, head, transform=ax.transAxes, fontsize=11.5, color=INK, weight="bold")
+            if c == 0:
+                ax.text(-0.25, 0.5, f"{tag}\n（{len(data[name]['light'])} 筆）", transform=ax.transAxes, fontsize=11,
+                        color=INK, weight="bold", ha="center", va="center", linespacing=1.5)
+            ax.set_xlabel("強度 →" if key == "light" else "x →", fontsize=8.5, color=INK2)
+            ax.set_ylabel("色溫 →" if key == "light" else "y →", fontsize=8.5, color=INK2)
+    handles = [Rectangle((0, 0), 1, 1, fc="#f4f4f4", label="0 筆"), Rectangle((0, 0), 1, 1, fc="#fbd9b6", label="有資料但未達門檻"),
+               Rectangle((0, 0), 1, 1, fc="#7fc28f", label="達到門檻（顏色越深筆數越多；同一欄色階相同）")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=10)
+    fig.tight_layout(rect=(0.04, 0.03, 1, 1))
+    fig.savefig(OUT / fname)
     plt.close(fig)
 
 
 # Section 7: the 2x2 ablation datasets and the dataset of the submitted model.
-DATASETS_SEC7 = [("NN：位置窄、燈光窄", "cup_abl_NN"), ("NW：位置窄、燈光寬", "cup_abl_NW"),
-                 ("WN：位置寬、燈光窄", "cup_abl_WN"), ("WW：位置寬、燈光寬", "cup_abl_WW"),
-                 ("cup_rel2（最終）", "cup_rel2")]
+DATASETS_SEC7 = [("NN\n窄位置、窄光照", "cup_abl_NN"), ("NW\n窄位置、寬光照", "cup_abl_NW"),
+                 ("WN\n寬位置、窄光照", "cup_abl_WN"), ("WW\n寬位置、寬光照", "cup_abl_WW")]
 
 
 def main_sec7():
     OUT.mkdir(parents=True, exist_ok=True)
-    data = {name: load(name) for _, name in DATASETS_SEC7}
+    data = {name: load(name) for _, name in DATASETS_SEC7 + [("", "cup_rel2")]}
     fig_distribution(data, DATASETS_SEC7, "dataset_distribution_ablation.png")
+    fig_distribution(data, [("cup_rel2", "cup_rel2")], "dataset_distribution_rel2.png")
 
 
 def main():
@@ -194,8 +238,10 @@ def main():
         rollouts[ts] = eps
         results[ts] = (sum(e["status"] == "succeeded" for e in eps), len(eps))
     fig_distribution(data)
-    fig_success_bar(results)
-    fig_eval_vs_data(data, rollouts)
+    fig_coverage_heatmaps(data)
+    fig_success_bar(results, data)
+    fig_eval_vs_data(data, rollouts, MODELS[:3], "eval_vs_data.png")
+    fig_eval_vs_data(data, rollouts, MODELS, "eval_vs_data_all.png")
     print({k: v for k, v in results.items()})
 
 

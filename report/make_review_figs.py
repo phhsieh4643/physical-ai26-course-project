@@ -61,74 +61,81 @@ def m(key, metric):
 
 # ---------------------------------------------------------------- 1. 研究流程循環
 def flow_loop():
-    fig, ax = plt.subplots(figsize=(9, 3.6), dpi=200)
-    ax.set_xlim(0, 100); ax.set_ylim(0, 40); ax.axis("off")
-    steps = [  # (x, y, text)
-        (2, 24, "蒐集示範資料\n（自動示範程式）"),
-        (27, 24, "資料分布\n涵蓋程度評估"),
-        (52, 24, "訓練 ACT 模型"),
-        (77, 24, "評估\n官方任務成功率\n第 14 秒堆疊成功率"),
-        (77, 3, "失敗案例與\n資料分布比對"),
-        (27, 3, "補充示範資料\n或修改示範策略"),
+    fig, ax = plt.subplots(figsize=(11.5, 3.9), dpi=200)
+    ax.set_xlim(0, 130); ax.set_ylim(0, 42); ax.axis("off")
+    steps = [  # (x, y, text, color)
+        (2, 26, "蒐集示範資料\n（自動示範程式）", "#e8f0fb"),
+        (27, 26, "資料分布\n涵蓋程度評估", "#e8f0fb"),
+        (52, 26, "訓練 ACT 模型", "#e8f0fb"),
+        (77, 26, "開發驗證評估\n（種子 42、7）\n兩項成功率", "#e8f0fb"),
+        (77, 3, "失敗案例與\n資料分布比對", "#fdf1dc"),
+        (27, 3, "補充示範資料\n或修改示範策略", "#fdf1dc"),
+        (106, 26, "選定最終提交模型\n與評估設定", "#e3f4ea"),
+        (106, 3, "獨立測試\n（種子 1、2、3）\n不再回饋修改", "#e3f4ea"),
     ]
     w, h = 21, 12
-    for i, (x, y, t) in enumerate(steps):
-        fc = "#fdf1dc" if i in (4, 5) else "#e8f0fb"
+    for x, y, t, fc in steps:
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.5",
                                     fc=fc, ec="#8c959f", lw=0.9))
-        ax.text(x + w / 2, y + h / 2, t, ha="center", va="center", fontsize=9, color=INK, linespacing=1.5)
+        ax.text(x + w / 2, y + h / 2, t, ha="center", va="center", fontsize=9.5, color=INK, linespacing=1.5)
 
-    def arr(x0, y0, x1, y1, rad=0.0):
+    def arr(x0, y0, x1, y1, rad=0.0, color=INK2):
         ax.annotate("", xy=(x1, y1), xytext=(x0, y0),
-                    arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1.1, shrinkA=0, shrinkB=0,
+                    arrowprops=dict(arrowstyle="-|>", color=color, lw=1.1, shrinkA=0, shrinkB=0,
                                     connectionstyle=f"arc3,rad={rad}"))
-    arr(23.3, 30, 26.7, 30); arr(48.3, 30, 51.7, 30); arr(73.3, 30, 76.7, 30)
-    arr(87.5, 23.7, 87.5, 15.3)
-    arr(76.7, 9, 48.3, 9)
-    arr(27, 9, 12.5, 23.7, rad=-0.3)
-    ax.text(62.5, 11, "評估回饋", ha="center", fontsize=8.5, color="#9a6700")
+    arr(23.3, 32, 26.7, 32); arr(48.3, 32, 51.7, 32); arr(73.3, 32, 76.7, 32)
+    arr(87.5, 25.7, 87.5, 15.3, color="#9a6700")
+    arr(76.7, 9, 48.3, 9, color="#9a6700")
+    arr(27, 9, 12.5, 25.7, rad=-0.3, color="#9a6700")
+    arr(98.3, 32, 105.7, 32, color="#1a7f37"); arr(116.5, 25.7, 116.5, 15.3, color="#1a7f37")
+    ax.text(62.5, 11, "未達目標：評估回饋", ha="center", fontsize=9, color="#9a6700")
+    ax.text(102, 33.2, "達到\n目標", ha="center", va="bottom", fontsize=8.5, color="#1a7f37")
     save(fig, "flow_loop.png")
 
 
 # ---------------------------------------------------------------- 2. h50 時間軸
 def h50_timeline():
-    fig, axes = plt.subplots(2, 1, figsize=(9, 3.2), dpi=200, sharex=True)
-    rows = [("每 100 步重新預測（預設）", 100), ("每 50 步重新預測（50 步）", 50)]
-    for ax, (title, k) in zip(axes, rows):
-        ax.set_xlim(-2, 201); ax.set_ylim(0, 1)
-        for i, t0 in enumerate(range(0, 200, k)):
-            y = 0.62 if i % 2 == 0 else 0.22
-            ax.barh(y, k, left=t0, height=0.28, color=BLUE, alpha=0.85, edgecolor="white")
-            if k < 100:
-                ax.barh(y, 100 - k, left=t0 + k, height=0.28, color="none",
-                        edgecolor="#9aa4ae", hatch="////", lw=0.6)
-            ax.plot([t0, t0], [0.02, 0.98], color=ORANGE, lw=1.4)
-            ax.text(t0 + 1.5, 0.92, "預測", fontsize=7, color=ORANGE, va="top")
-        ax.set_yticks([]); ax.set_title(title, fontsize=9, color=INK, loc="left")
-        style(ax, grid=None); ax.spines["left"].set_visible(False)
-    axes[1].set_xlabel("控制步（60 Hz；100 步約 1.67 秒，50 步約 0.83 秒）", fontsize=8, color=INK2)
     from matplotlib.patches import Patch
-    from matplotlib.lines import Line2D
-    axes[0].legend(handles=[Patch(color=BLUE, alpha=0.85, label="實際執行的預測動作"),
-                            Patch(facecolor="none", edgecolor="#9aa4ae", hatch="////", label="已預測但捨棄的動作"),
-                            Line2D([0], [0], color=ORANGE, lw=1.4, label="取得新觀測並預測 100 步")],
-                   fontsize=7.5, frameon=False, loc="upper right", ncol=3, bbox_to_anchor=(1.0, 1.42))
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.0), dpi=200, sharex=True,
+                             gridspec_kw=dict(width_ratios=[1, 1]))
+    rows = [("(a) 每 100 步重新預測（預設）", 100), ("(b) 每 50 步重新預測（50 步）", 50)]
+    for ax, (title, k) in zip(axes, rows):
+        starts = list(range(0, 200, k))
+        n = len(starts)
+        for i, t0 in enumerate(starts):
+            y = n - 1 - i
+            ax.barh(y, k, left=t0, height=0.62, color=BLUE, alpha=0.9, edgecolor="white")
+            if k < 100:
+                ax.barh(y, 100 - k, left=t0 + k, height=0.62, color="none", edgecolor="#9aa4ae", hatch="////", lw=0.6)
+            ax.plot(t0, y, marker="v", color=ORANGE, ms=6, zorder=4)
+        ax.set_yticks(range(n)); ax.set_yticklabels([f"第 {n - y} 次預測" for y in range(n)], fontsize=8.5)
+        ax.set_xlim(0, 250); ax.set_ylim(-0.6, n - 0.4)
+        ax.set_xticks([0, 50, 100, 150, 200, 250])
+        ax.set_title(title, fontsize=9.5, color=INK, loc="left")
+        ax.set_xlabel("控制步（60 Hz）", fontsize=8.5, color=INK2)
+        style(ax, grid="x")
+    fig.legend(handles=[Patch(color=BLUE, alpha=0.9, label="實際執行的預測動作"),
+                        Patch(facecolor="none", edgecolor="#9aa4ae", hatch="////", label="已預測但捨棄的動作"),
+                        plt.Line2D([0], [0], marker="v", ls="", color=ORANGE, ms=6, label="取得新觀測，預測未來 100 個控制步")],
+               fontsize=8.5, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
     save(fig, "h50_timeline.png")
 
 
 # ---------------------------------------------------------------- 3. 消融交互作用圖
 def abl_interaction():
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.3), dpi=200, sharey=True)
-    for ax, metric, title in [(axes[0], "official", OFFICIAL), (axes[1], "stable", STACK)]:
+    for ax, metric, title in [(axes[0], "official", "(a) " + OFFICIAL), (axes[1], "stable", "(b) " + STACK)]:
         for light, color, keys in [("窄光照範圍", BLUE, ("abl_NN", "abl_WN")), ("寬光照範圍", ORANGE, ("abl_NW", "abl_WW"))]:
             ys = [m(k, metric)[0] for k in keys]; es = [m(k, metric)[1] for k in keys]
             ax.errorbar([0, 1], ys, yerr=es, color=color, lw=2, marker="o" if light == "窄光照範圍" else "s",
                         ms=6, mec="white", mew=1.2, capsize=3, elinewidth=1)
             ax.annotate(f"{light} {ys[1]:.1f}%", (1, ys[1]), textcoords="offset points",
-                        xytext=(8, 6 if light == "寬光照範圍" else -10), fontsize=8, color=INK)
-        ax.set_xticks([0, 1]); ax.set_xticklabels(["窄", "寬"], fontsize=8.5)
+                        xytext=(8, 6 if light == "寬光照範圍" else -10), fontsize=8.5, color=INK)
+            ax.annotate(f"{ys[0]:.1f}%", (0, ys[0]), textcoords="offset points",
+                        xytext=(-34, 8 if light == "窄光照範圍" else -4), fontsize=8.5, color=color)
+        ax.set_xticks([0, 1]); ax.set_xticklabels(["窄位置範圍", "寬位置範圍"], fontsize=9)
         ax.set_xlabel("杯體位置取樣範圍", fontsize=8.5, color=INK2)
-        ax.set_xlim(-0.25, 1.75); ax.set_ylim(0, 100)
+        ax.set_xlim(-0.45, 1.8); ax.set_ylim(0, 100)
         ax.set_title(title, fontsize=9.5, color=INK, loc="left")
         style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
@@ -138,18 +145,18 @@ def abl_interaction():
 # ---------------------------------------------------------------- 4. 訓練損失 vs 成功率
 def loss_vs_success():
     pts = [("基準 E1", 0.035, 2, BLUE), ("分布補強 E2", 0.040, 81, BLUE), ("等量對照 E3", 0.037, 4, BLUE),
-           ("NN、NW", 0.038, SEED["abl_NN"]["official"]["per_seed"]["42"], AQUA), ("", 0.038, SEED["abl_NW"]["official"]["per_seed"]["42"], AQUA),
+           ("NN", 0.038, SEED["abl_NN"]["official"]["per_seed"]["42"], AQUA), ("NW", 0.038, SEED["abl_NW"]["official"]["per_seed"]["42"], AQUA),
            ("WN", 0.040, SEED["abl_WN"]["official"]["per_seed"]["42"], AQUA), ("WW", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA),
-           ("完整補強 12 萬步", 0.035, 94, ORANGE), ("杯體對準 8 萬步", 0.038, 100, ORANGE)]
-    off = {"基準 E1": (-6, 6), "等量對照 E3": (-28, 8), "NN、NW": (6, 8), "": (0, 0),
-           "分布補強 E2": (6, -10), "WN": (-22, 4), "WW": (6, 2), "完整補強 12 萬步": (6, -10), "杯體對準 8 萬步": (6, 0)}
+           ("完整補強（12 萬步權重）", 0.035, 94, ORANGE), ("杯體對準 8 萬步", 0.038, 100, ORANGE)]
+    off = {"基準 E1": (-6, 6), "等量對照 E3": (-28, 8), "NN": (-20, 6), "NW": (7, 6),
+           "分布補強 E2": (6, -10), "WN": (-22, 4), "WW": (6, 2), "完整補強（12 萬步權重）": (6, -10), "杯體對準 8 萬步": (6, 0)}
     fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=200)
     for name, x, y, c in pts:
         aug = c == ORANGE  # 完整補強、杯體對準模型開啟影像增強
         ax.scatter(x, y, s=52, color=c, marker="s" if aug else "o", edgecolor="white", lw=1.2, zorder=3)
         ax.annotate(name, (x, y), textcoords="offset points", xytext=off[name], fontsize=7.5, color=INK)
     ax.set_xlim(0.0335, 0.0415); ax.set_ylim(-5, 108)
-    ax.set_xlabel("最終訓練損失", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
+    ax.set_xlabel("最終訓練損失（最後 200 個訓練步的平均）", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=c, label=l, ms=6) for c, l in
                        [(BLUE, "第一階段（4 萬步，關閉增強）"), (AQUA, "消融實驗（4 萬步，關閉增強）")]] +
@@ -161,26 +168,33 @@ def loss_vs_success():
 
 # ---------------------------------------------------------------- 5. 雙指標權衡散點圖
 def tradeoff_scatter():
-    cfg = [("final60k", "完整補強模型", BLUE, "o"), ("final60k_h50", "完整補強模型（50 步）", BLUE, "^"),
-           ("rel80k", "釋放策略模型", AQUA, "o"), ("rel80k_h50", "釋放策略模型（50 步）", AQUA, "^"),
-           ("rel2_80k", "杯體對準模型（最終提交）", ORANGE, "o"), ("rel2_80k_h50", "杯體對準模型（50 步）", ORANGE, "^")]
-    off = {"final60k": (-10, -14), "final60k_h50": (-118, 4), "rel80k": (8, -4), "rel80k_h50": (8, -12),
-           "rel2_80k": (-70, -16), "rel2_80k_h50": (8, 8)}
-    fig, ax = plt.subplots(figsize=(6.6, 4.0), dpi=200)
+    cfg = [("final60k", "100 步", BLUE, "o"), ("final60k_h50", "50 步", BLUE, "^"),
+           ("rel80k", "100 步", AQUA, "o"), ("rel80k_h50", "50 步", AQUA, "^"),
+           ("rel2_80k", "100 步（最終提交）", ORANGE, "o"), ("rel2_80k_h50", "50 步", ORANGE, "^")]
+    off = {"final60k": (8, -14), "final60k_h50": (-34, 8), "rel80k": (-36, -14), "rel80k_h50": (8, -14),
+           "rel2_80k": None, "rel2_80k_h50": (-38, -18)}
+    fig, ax = plt.subplots(figsize=(8.2, 4.0), dpi=200)
     for k, name, c, mk in cfg:
         (x, xe), (y, ye) = m(k, "official"), m(k, "stable")
         ax.errorbar(x, y, xerr=xe, yerr=ye, color=c, marker=mk, ms=8, mec="white", mew=1.2,
                     elinewidth=0.9, capsize=2.5, ls="none", zorder=3)
-        ax.annotate(name, (x, y), textcoords="offset points", xytext=off[k], fontsize=7.5, color=INK)
+        if off[k] is None:
+            ax.annotate(name, (x, y), xytext=(101.3, 71), ha="right", fontsize=7.5, color=INK,
+                        arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7, shrinkB=5))
+        else:
+            ax.annotate(name, (x, y), textcoords="offset points", xytext=off[k], fontsize=7.5, color=INK)
     front = sorted([m(k, "official")[0], m(k, "stable")[0]] for k in ("final60k_h50", "rel2_80k_h50", "rel2_80k"))
     ax.plot([p[0] for p in front], [p[1] for p in front], color=INK2, lw=1, ls="--", zorder=1)
     ax.set_xlim(90, 101.5); ax.set_ylim(30, 75)
     ax.set_xlabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2); ax.set_ylabel(STACK + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
-    ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK2, label="每 100 步重新預測", ms=6),
+    ax.legend(handles=[Line2D([0], [0], marker="s", ls="", color=BLUE, label="完整補強模型（基準示範策略）", ms=7),
+                       Line2D([0], [0], marker="s", ls="", color=AQUA, label="釋放策略模型", ms=7),
+                       Line2D([0], [0], marker="s", ls="", color=ORANGE, label="杯體對準模型", ms=7),
+                       Line2D([0], [0], marker="o", ls="", color=INK2, label="每 100 步重新預測", ms=6),
                        Line2D([0], [0], marker="^", ls="", color=INK2, label="每 50 步重新預測", ms=6),
                        Line2D([0], [0], color=INK2, ls="--", lw=1, label="Pareto 前緣（依平均值）")],
-              fontsize=7.5, frameon=False, loc="lower left")
+              fontsize=7.5, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     style(ax, grid="both")
     save(fig, "tradeoff_scatter.png")
 
@@ -206,7 +220,7 @@ def release_rows():
 
 def release_scatter():
     rows = release_rows()
-    fig, ax = plt.subplots(figsize=(6.2, 3.6), dpi=200)
+    fig, ax = plt.subplots(figsize=(7.8, 3.7), dpi=200)
     for xy, tilt, ok, flips in rows:
         if ok:
             ax.scatter(xy, tilt, s=48, color=BLUE, edgecolor="white", lw=1.2, zorder=3)
@@ -225,7 +239,8 @@ def release_scatter():
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=BLUE, label="第 14 秒仍維持堆疊", ms=7),
                        Line2D([0], [0], marker="X", ls="", color=ORANGE, label="第 14 秒未維持堆疊", ms=7),
                        Line2D([0], [0], marker="o", ls="", mfc="none", mec=INK2, label="夾爪反覆開合", ms=10)],
-              fontsize=7.5, frameon=False, loc="lower right")
+              fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+    ax.set_title(f"釋放策略模型（50 步）的 {len(rows)} 個評估回合", fontsize=9.5, color=INK, loc="left")
     ax.set_xlim(0, 2.5); ax.set_ylim(2.5, 8.6)
     style(ax, grid="both")
     save(fig, "release_scatter.png")
@@ -239,7 +254,7 @@ def release_scatter():
 def aug_split():
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), dpi=200, sharey=True)
     groups = [("WN\n窄光照範圍", "abl_WN", "abl_WN_aug"), ("WW\n寬光照範圍", "abl_WW", "abl_WW_aug")]
-    for ax, metric, title in [(axes[0], "official", OFFICIAL), (axes[1], "stable", STACK)]:
+    for ax, metric, title in [(axes[0], "official", "(a) " + OFFICIAL), (axes[1], "stable", "(b) " + STACK)]:
         for i, (lab, k0, k1) in enumerate(groups):
             for dx, k, c, name in [(-0.19, k0, BLUE, "關閉影像增強"), (0.19, k1, ORANGE, "開啟影像增強")]:
                 y, e = m(k, metric)
@@ -250,7 +265,8 @@ def aug_split():
         ax.set_ylim(0, 105); ax.set_title(title, fontsize=9.5, color=INK, loc="left")
         style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
-    axes[1].legend(frameon=False, fontsize=7.5, loc="upper left")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, fontsize=8.5, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.07))
     save(fig, "aug_split.png")
 
 
@@ -264,7 +280,7 @@ def metric_timeline():
         ax.axvspan(0, 9.2, color="#e8f0fb", lw=0)
         ax.text(4.6, 0.5, "夾取、搬運、下降", ha="center", va="center", fontsize=8, color=INK)
         ax.axvline(9.2, color=BLUE, lw=1.4)
-        ax.text(9.3, 0.88, "首次符合成功條件", fontsize=7.5, color=BLUE, va="top")
+        ax.text(9.3, 0.88, "首次符合成功條件（示例）", fontsize=7.5, color=BLUE, va="top")
         if kind == "official":
             ax.axvspan(9.2, 20, facecolor="none", edgecolor="#c0c6cc", hatch="////", lw=0)
             ax.text(14.6, 0.5, "回合已終止（之後的釋放與傾倒不影響結果）", ha="center", va="center", fontsize=8, color=INK2)
@@ -274,6 +290,8 @@ def metric_timeline():
             ax.text(11.6, 0.5, "釋放、手臂離開\n（可能傾倒）", ha="center", va="center", fontsize=8, color=INK, linespacing=1.4)
             ax.axvline(14, color=ORANGE, lw=1.6)
             ax.text(14.1, 0.88, "第 14 秒判定", fontsize=7.5, color=ORANGE, va="top")
+            ax.axvspan(14, 20, facecolor="none", edgecolor="#c0c6cc", hatch="////", lw=0)
+            ax.text(17, 0.5, "評估已結束", ha="center", va="center", fontsize=8, color=INK2)
         ax.set_yticks([]); ax.set_title(title, fontsize=8.8, color=INK, loc="left")
         style(ax, grid=None); ax.spines["left"].set_visible(False)
     axes[1].set_xlabel("回合時間（秒，概念示意）", fontsize=8, color=INK2)
@@ -283,36 +301,41 @@ def metric_timeline():
 # ---------------------------------------------------------------- 9. 三種位置對準策略（俯視示意）
 def align_geometry():
     from matplotlib.patches import Circle, Rectangle
-    fig, axes = plt.subplots(1, 3, figsize=(10, 3.6), dpi=200)
-    titles = ["夾取前位置對準（4.3）", "釋放前位置對準（4.5）", "杯體中心偏差補償（6.4）"]
-    notes = ["夾爪中心對準藍杯中心\n（誤差 < 8 mm）才下降夾取",
-             "夾爪中心對準粉杯中心\n（誤差 < 8 mm）才下降；\n藍杯在夾爪中的偏差未處理",
-             "以藍杯相對夾爪的偏差修正目標，\n使藍杯中心對準粉杯中心\n（誤差 < 4 mm）才下降"]
+    PINK = "#d6336c"
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9), dpi=200)
+    titles = ["(a) 夾取前位置對準（4.3）", "(b) 釋放前位置對準（4.5）", "(c) 杯體中心偏差補償（6.4）"]
+    notes = ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
+             "夾爪中心對準粉杯中心（≤ 8 mm）；\n藍杯在夾爪中的偏差 Δp 未處理\n（釋放偏差觀測範圍 0.7～1.5 cm）",
+             "夾爪目標改為 p_pink − Δp，\n使藍杯中心對準粉杯中心\n（偏差 ≤ 4 mm）才下降"]
     for ax, t, note, i in zip(axes, titles, notes, range(3)):
-        ax.set_xlim(-3, 3); ax.set_ylim(-3.6, 3); ax.set_aspect("equal"); ax.axis("off")
-        ax.set_title(t, fontsize=9.5, color=INK)
+        ax.set_xlim(-3, 3); ax.set_ylim(-3.9, 3); ax.set_aspect("equal"); ax.axis("off")
+        ax.set_title(t, fontsize=10, color=INK)
         if i == 0:
-            ax.add_patch(Circle((0, 0), 1.6, fc=BLUE, alpha=0.25, ec=BLUE, lw=1.2))
-            grip = (0, 0)
+            blue, grip = (0, 0), (0, 0)
         else:
-            ax.add_patch(Circle((0, 0), 1.6, fc="#f7a8c4", alpha=0.35, ec="#d6336c", lw=1.2))
-            ax.plot(0, 0, marker="+", color="#d6336c", ms=10, mew=1.5)
-            blue = (0.55, 0.25) if i == 1 else (0, 0)
-            grip = (0, 0) if i == 1 else (-0.55, -0.25)
-            ax.add_patch(Circle(blue, 1.6, fc=BLUE, alpha=0.25, ec=BLUE, lw=1.2, ls="--"))
-            ax.plot(*blue, marker="x", color=BLUE, ms=8, mew=1.5)
-            if i == 1:
-                ax.annotate("", xy=blue, xytext=(0, 0), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.9))
-                ax.text(0.9, 0.75, "0.7～1.5 cm", fontsize=7.5, color=INK)
-        for dy in (-1.75, 1.75):
+            ax.add_patch(Circle((0, 0), 1.6, fc=matplotlib.colors.to_rgba(PINK, 0.07), ec=PINK, lw=1.6))
+            ax.plot(0, 0, marker="+", color=PINK, ms=12, mew=1.8, zorder=5)
+            blue = (0.6, 0.3) if i == 1 else (0, 0)
+            grip = (0, 0) if i == 1 else (-0.6, -0.3)
+        ax.add_patch(Circle(blue, 1.6, fc=matplotlib.colors.to_rgba(BLUE, 0.07), ec=BLUE, lw=1.6, ls="--"))
+        ax.plot(*blue, marker="x", color=BLUE, ms=9, mew=1.8, zorder=5)
+        for dy in (-1.75, 1.75):  # two fingers on either side of the gripper centre
             ax.add_patch(Rectangle((grip[0] - 0.35, grip[1] + dy - 0.18), 0.7, 0.36, fc="#8c959f", ec="none"))
-        ax.plot(*grip, marker="o", color=INK, ms=4)
-        ax.text(0, -2.6, note, ha="center", va="top", fontsize=7.8, color=INK, linespacing=1.4)
+        ax.plot([grip[0], grip[0]], [grip[1] - 1.57, grip[1] + 1.57], color="#8c959f", lw=0.8, ls=":")
+        ax.plot(*grip, marker="o", color=INK, ms=4.5, zorder=6)
+        if i == 1:
+            ax.annotate("", xy=blue, xytext=grip, arrowprops=dict(arrowstyle="-|>", color="#9a6700", lw=1.3))
+            ax.text(0.75, 0.45, "Δp", fontsize=10, color="#9a6700")
+        if i == 2:
+            ax.annotate("", xy=grip, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="#1a7f37", lw=1.3))
+            ax.text(-1.25, -0.25, "−Δp", fontsize=10, color="#1a7f37")
+        ax.text(0, -2.45, note, ha="center", va="top", fontsize=8.3, color=INK, linespacing=1.45)
     from matplotlib.lines import Line2D
-    fig.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK, ms=4, label="夾爪中心"),
-                        Line2D([0], [0], marker="x", ls="", color=BLUE, ms=7, label="藍杯中心"),
-                        Line2D([0], [0], marker="+", ls="", color="#d6336c", ms=9, label="粉杯中心")],
-               loc="lower center", ncol=3, fontsize=8, frameon=False, bbox_to_anchor=(0.5, -0.04))
+    fig.legend(handles=[Line2D([0], [0], marker="o", ls="", color=INK, ms=4.5, label="夾爪中心"),
+                        Line2D([0], [0], marker="x", ls="", color=BLUE, ms=8, mew=1.8, label="藍杯中心（虛線輪廓）"),
+                        Line2D([0], [0], marker="+", ls="", color=PINK, ms=10, mew=1.8, label="粉杯中心（實線輪廓）"),
+                        Line2D([0], [0], color="#9a6700", lw=1.3, label="Δp = p_blue − p_gripper")],
+               loc="lower center", ncol=4, fontsize=8.5, frameon=False, bbox_to_anchor=(0.5, -0.05))
     save(fig, "align_geometry.png")
 
 
@@ -321,17 +344,26 @@ def env_overview():
     import matplotlib.image as mpimg
     d = "report/rollout_frames/stable_rel2_80k_s42/ep000"
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), dpi=200)
-    panels = [("front_0000.png", "正面相機（observation.images.front）",
+    panels = [("front_0000.png", "(a) 正面相機",
                [("Franka Panda 機械手臂", (372, 175), (470, 70)), ("粉杯", (253, 278), (120, 215)),
-                ("藍杯（要夾起的杯子）", (271, 287), (150, 360)), ("桌面（工作區域）", (330, 380), (380, 440))]),
-              ("wrist_0000.png", "腕部相機（observation.images.wrist）",
+                ("藍杯（夾取目標）", (271, 287), (150, 360)), ("桌面（工作區域）", (330, 380), (380, 440))]),
+              ("wrist_0000.png", "(b) 腕部相機",
                [("藍杯", (243, 172), (110, 80)), ("粉杯", (357, 155), (470, 70)), ("夾爪手指", (140, 372), (60, 300)),
                 ("夾爪手指", (490, 372), (520, 300))])]
     for ax, (fn, title, labels) in zip(axes, panels):
         ax.imshow(mpimg.imread(f"{d}/{fn}")); ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_color(GRID)
-        ax.set_title(title, fontsize=9, color=INK, loc="left")
+        ax.set_title(title, fontsize=10, color=INK, loc="left")
+        if fn.startswith("front"):  # 局部放大杯體區域
+            from mpl_toolkits.axes_grid1.inset_locator import inset_axes, mark_inset
+            img = mpimg.imread(f"{d}/{fn}")
+            ins = inset_axes(ax, width="36%", height="36%", loc="upper left", borderpad=0.6)
+            ins.imshow(img); ins.set_xlim(215, 315); ins.set_ylim(320, 245)
+            ins.set_xticks([]); ins.set_yticks([])
+            for sp in ins.spines.values():
+                sp.set_color(INK2)
+            mark_inset(ax, ins, loc1=1, loc2=3, fc="none", ec=INK2, lw=0.7)
         for text, xy, xyt in labels:
             ax.annotate(text, xy=xy, xytext=xyt, fontsize=8, color=INK,
                         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#8c959f", lw=0.6, alpha=0.92),
@@ -357,19 +389,19 @@ def final_breakdown():
                 c["never"] += 1
     n = sum(c.values())
     parts = [("第 14 秒仍符合成功條件", c["ok"], BLUE),
-             ("曾符合條件，第 14 秒兩杯高度差 < 3 cm", c["low"], ORANGE),
-             ("曾符合條件，第 14 秒為其他位置", c["other"], YELLOW),
-             ("取樣紀錄中未曾觀察到符合條件", c["never"], "#9aa4ae")]
-    fig, ax = plt.subplots(figsize=(9, 2.4), dpi=200)
-    left = 0
-    for name, v, col in parts:
-        ax.barh(0, v, left=left, color=col, edgecolor="white", lw=2, height=0.55, label=f"{name}：{v} 回合（{100*v/n:.1f}%）")
-        if v >= 30:
-            ax.text(left + v / 2, 0, str(v), ha="center", va="center", fontsize=9, color="white", fontweight="bold")
-        left += v
-    ax.set_xlim(0, n); ax.set_yticks([]); ax.set_title(f"最終提交模型：第 14 秒的結果（5 組評估種子，共 {n} 回合）", fontsize=9, color=INK, loc="left")
-    style(ax, grid=None); ax.spines["left"].set_visible(False)
-    ax.legend(fontsize=7.8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.35), ncol=2)
+             ("曾符合條件，但第 14 秒時\n兩杯高度差小於 3 cm", c["low"], ORANGE),
+             ("曾符合條件，但第 14 秒時\n位於其他位置", c["other"], YELLOW),
+             ("取樣紀錄中\n未曾觀察到符合條件", c["never"], "#9aa4ae")]
+    fig, ax = plt.subplots(figsize=(8, 3.2), dpi=200)
+    for i, (name, v, col) in enumerate(parts):
+        ax.barh(i, v, color=col, height=0.6)
+        ax.text(v + 4, i, f"{v} 回合（{100 * v / n:.1f}%）", va="center", fontsize=9.5, color=INK)
+    style(ax, grid="x")
+    ax.set_yticks(range(len(parts))); ax.set_yticklabels([p[0] for p in parts], fontsize=9.5, color=INK)
+    ax.invert_yaxis(); ax.set_xlim(0, 380)
+    ax.set_xlabel("回合數", fontsize=9, color=INK2)
+    ax.set_title(f"最終提交模型第 14 秒的評估結果（5 組評估種子，共 {n} 回合）", fontsize=10, color=INK, loc="left")
+    ax.tick_params(axis="y", length=0)
     save(fig, "final_breakdown.png")
     print(c)
 

@@ -34,14 +34,14 @@ T = {
         official="官方任務成功率", stable="第 14 秒堆疊成功率", step="訓練步數", rate="成功率（%）",
         steps_title="訓練步數與官方任務成功率（種子 42，各 100 回合）",
         final="完整補強模型（基準示範策略）", rel2="杯體對準模型（最終提交）",
-        abl_title="資料集消融實驗：初始位置 × 光照（各 250 筆、4 萬步；5 個評估種子）",
+        abl_title="資料集消融實驗：杯體位置 × 光照\n（各 250～251 筆、4 萬步；5 組評估種子，平均 ± 樣本標準差）",
         abl=["位置窄\n光照窄", "位置窄\n光照寬", "位置寬\n光照窄", "位置寬\n光照寬"],
-        aug_title="影像資料增強的影響（位置寬、各 250 筆、4 萬步；5 個評估種子）",
+        aug_title="影像資料增強的影響\n（寬位置範圍、各 250～251 筆、4 萬步；5 組評估種子，平均 ± 樣本標準差）",
         aug=["光照窄\n關閉增強", "光照窄\n開啟增強", "光照寬\n關閉增強", "光照寬\n開啟增強"],
-        cmp_title="官方任務成功率與第 14 秒堆疊成功率（5 個評估種子，平均 ± 標準差）",
+        cmp_title="官方任務成功率與第 14 秒堆疊成功率（5 組評估種子，平均 ± 樣本標準差）",
         cmp=["完整補強", "完整補強\n（50 步）", "釋放策略", "釋放策略\n（50 步）", "杯體對準\n（最終提交）", "杯體對準\n（50 步）"],
         loss_title="訓練損失（L1 + 10 × KL，對數座標）", loss="訓練損失",
-        loss_main="主要模型", loss_abl="消融實驗模型（虛線 = 開啟影像資料增強）",
+        loss_main="(a) 主要模型", loss_abl="(b) 資料集消融（關閉影像增強）", loss_aug="(c) 影像增強（虛線 = 開啟）",
         pending="評估中",
     ),
     "en": dict(
@@ -55,7 +55,7 @@ T = {
         cmp_title="Official eval vs stable stack (mean ± SD over 5 eval seeds, 100 episodes each)",
         cmp=["final 60k", "final 60k\nh50", "rel 80k", "rel 80k\nh50", "rel2 80k\n(submitted)", "rel2 80k\nh50"],
         loss_title="Training loss (L1 + 10*KL, log scale)", loss="training loss",
-        loss_main="main models", loss_abl="ablation models (dashed = image augmentation)",
+        loss_main="main models", loss_abl="dataset ablation", loss_aug="image augmentation (dashed = on)",
         pending="pending",
     ),
 }[LANG]
@@ -109,19 +109,22 @@ def step_curve():
                                      ("rel2", [20, 40, 60, 80], ORANGE, T["rel2"])]:
         xs = [s for s in steps if OFF.get(f"{key}_{s:03d}000") is not None]
         ys = [OFF[f"{key}_{s:03d}000"] for s in xs]
-        ax.plot([x * 1000 for x in xs], ys, color=color, lw=2, marker="o", ms=5,
+        ax.plot(xs, ys, color=color, lw=2, marker="o", ms=5,
                 markeredgecolor="white", markeredgewidth=1.5, label=label)
-        ax.annotate(f"{ys[-1]:.0f}%", (xs[-1] * 1000, ys[-1]), textcoords="offset points",
-                    xytext=(6, -3 if key == "final" else 3), fontsize=8, color=INK)
+        ax.annotate(f"{ys[-1]:.0f}%", (xs[-1], ys[-1]), textcoords="offset points",
+                    xytext=(9, 3 if key == "rel2" else -3), fontsize=8, color=INK)
     if LANG == "zh":
-        for x, y, c, t in [(60000, OFF.get("final_060000"), BLUE, "選用 6 萬步"), (80000, OFF.get("rel2_080000"), ORANGE, "選用 8 萬步")]:
+        for x, y, c, t, xyt in [(60, OFF.get("final_060000"), BLUE, "選用 6 萬步", (60, 78)), (80, OFF.get("rel2_080000"), ORANGE, "選用 8 萬步", (80, 62))]:
             if y is not None:
                 ax.scatter([x], [y], s=150, facecolor="none", edgecolor=c, lw=1.4, zorder=4)
-                ax.annotate(t, (x, y), textcoords="offset points", xytext=(-20, -20 if c == BLUE else 10), fontsize=7.5, color=c)
+                ax.annotate(t, (x, y), xytext=xyt, ha="center", fontsize=8, color=c,
+                            arrowprops=dict(arrowstyle="-", color=c, lw=0.8, shrinkB=7))
     ax.set_ylim(0, 108)
-    ax.set_xlabel(T["step"], color=INK2, fontsize=9)
-    ax.set_ylabel(T["official"] + " (%)", color=INK2, fontsize=9)
-    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:.0f}k"))
+    ax.set_xlabel("訓練步數（萬步）" if LANG == "zh" else "training step (k)", color=INK2, fontsize=9)
+    ax.set_ylabel(T["official"] + "（%）", color=INK2, fontsize=9)
+    ax.set_xticks([20, 40, 60, 80, 100, 120])
+    ax.set_xticklabels(["2", "4", "6", "8", "10", "12"] if LANG == "zh" else ["20", "40", "60", "80", "100", "120"])
+    ax.set_xlim(14, 128)
     ax.set_title(T["steps_title"], color=INK, fontsize=10, loc="left")
     style(ax)
     ax.legend(frameon=False, fontsize=8, loc="lower right")
@@ -145,12 +148,12 @@ def paired_bars(names, labels, title, fname, highlight=None):
             ax.bar(i + dx, val, w, color=color, edgecolor="white", linewidth=1)
             if sd is not None:
                 ax.errorbar(i + dx, val, yerr=sd, color=INK, lw=1, capsize=3)
-            ax.text(i + dx, val + (sd or 0) + 1.5, f"{val:.0f}" if sd is None else f"{val:.0f}±{sd:.0f}",
-                    ha="center", va="bottom", fontsize=7 if sd is not None else 7.5, color=INK)
+            ax.text(i + dx, val + (sd or 0) + 1.5, f"{val:.1f}" if sd is None else f"{val:.1f}\n±{sd:.1f}",
+                    ha="center", va="bottom", fontsize=6.8, color=INK, linespacing=1.1)
     ax.set_xticks(range(len(names)), labels, fontsize=8)
     if highlight is not None:
         ax.get_xticklabels()[highlight].set_fontweight("bold")
-    ax.set_ylim(0, 122)
+    ax.set_ylim(0, 128); ax.set_yticks(range(0, 101, 20))
     ax.set_ylabel(T["rate"], color=INK2, fontsize=9)
     ax.set_title(title, color=INK, fontsize=10, loc="left")
     style(ax)
@@ -167,29 +170,46 @@ def parse_loss(path):
 
 
 def loss_curves():
-    fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.4), dpi=200, sharey=True)
-    for name, color, label in [("final", BLUE, T["final"]), ("act_cup_rel2", ORANGE, T["rel2"])]:
-        s, l = parse_loss(f"logs/train_{name}.log")
-        axes[0].plot(s, l, color=color, lw=1.4, label=f"{label} ({l[-1]:.3f})")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), dpi=200, sharey=True)
+    for name, color, label in [("final", BLUE, T["final"] + ("（訓練至 12 萬步）" if LANG == "zh" else " (120k)")),
+                               ("act_cup_rel2", ORANGE, T["rel2"])]:
+        s_, l = parse_loss(f"logs/train_{name}.log")
+        axes[0].plot(s_, l, color=color, lw=1.4, label=f"{label}（{l[-1]:.3f}）")
     colors = {"NN": BLUE, "NW": ORANGE, "WN": AQUA, "WW": YELLOW}
     for k, c in colors.items():
+        s_, l = parse_loss(f"logs/train_act_abl_{k}.log")
+        axes[1].plot(s_, l, color=c, lw=1.4, label=f"{k}（{l[-1]:.3f}）")
+    for k in ("WN", "WW"):
         for aug in ("", "_aug"):
-            p = Path(f"logs/train_act_abl_{k}{aug}.log")
-            if not p.exists():
-                continue
-            s, l = parse_loss(p)
-            axes[1].plot(s, l, color=c, lw=1.4, ls="--" if aug else "-", label=f"{k}{aug} ({l[-1]:.3f})")
-    for ax, sub in zip(axes, (T["loss_main"], T["loss_abl"])):
+            s_, l = parse_loss(f"logs/train_act_abl_{k}{aug}.log")
+            axes[2].plot(s_, l, color=colors[k], lw=1.4, ls="--" if aug else "-",
+                         label=f"{k}{'＋影像增強' if aug else ''}（{l[-1]:.3f}）")
+    for ax, sub in zip(axes, (T["loss_main"], T["loss_abl"], T["loss_aug"])):
         ax.set_yscale("log")
-        ax.set_xlabel(T["step"], color=INK2, fontsize=9)
-        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:.0f}k"))
-        ax.set_title(sub, color=INK2, fontsize=9, loc="left")
+        ax.set_xlabel("訓練步數（萬步）" if LANG == "zh" else "training step (k)", color=INK2, fontsize=9)
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/10000:g}" if LANG == "zh" else f"{v/1000:.0f}"))
+        ax.set_title(sub, color=INK, fontsize=9.5, loc="left")
         style(ax)
         ax.grid(True, axis="x", color=GRID, lw=0.6)
-        ax.legend(frameon=False, fontsize=7, loc="upper right")
+        ax.legend(frameon=False, fontsize=7.5, loc="upper right")
     axes[0].set_ylabel(T["loss"], color=INK2, fontsize=9)
-    fig.suptitle(T["loss_title"], color=INK, fontsize=10, x=0.01, ha="left")
+    fig.suptitle(T["loss_title"] + ("；括號內為最後一次記錄的損失（最後 200 步的平均）" if LANG == "zh" else ""), color=INK, fontsize=10, x=0.01, ha="left")
     save(fig, "exp_loss.png")
+
+
+def loss_e123():
+    fig, ax = plt.subplots(figsize=(6.4, 3.4), dpi=200)
+    for name, color, label in [("v1", BLUE, "E1 基準模型"), ("v2", ORANGE, "E2 分布補強模型"), ("v3", AQUA, "E3 等量對照模型")]:
+        s_, l = parse_loss(f"logs/train_{name}.log")
+        ax.plot(s_, l, color=color, lw=1.4, label=f"{label}（{l[-1]:.3f}）")
+    ax.set_yscale("log")
+    ax.set_xlabel("訓練步數（萬步）", color=INK2, fontsize=9)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/10000:g}"))
+    ax.set_ylabel("訓練損失", color=INK2, fontsize=9)
+    ax.set_title("E1～E3 的訓練損失（L1 + 10 × KL，對數座標）；括號內為最後一次記錄的損失", color=INK, fontsize=9.5, loc="left")
+    style(ax); ax.grid(True, axis="x", color=GRID, lw=0.6)
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    save(fig, "loss_v1_v2_v3.png")
 
 
 if __name__ == "__main__":
@@ -201,3 +221,5 @@ if __name__ == "__main__":
     paired_bars(["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50"],
                 T["cmp"], T["cmp_title"], "exp_official_vs_stable.png", highlight=4)
     loss_curves()
+    if LANG == "zh":
+        loss_e123()
