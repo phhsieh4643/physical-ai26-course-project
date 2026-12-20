@@ -31,15 +31,15 @@ LOG_FREQ = 200
 
 T = {
     "zh": dict(
-        official="官方任務成功率", stable="終止時刻堆疊成功率", step="訓練步數", rate="成功率（%）",
+        official="官方任務成功率", stable="第 14 秒堆疊成功率", step="訓練步數", rate="成功率（%）",
         steps_title="訓練步數與官方任務成功率（種子 42，各 100 回合）",
-        final="act_cup_final（原始示範策略）", rel2="act_cup_rel2（對準與釋放策略優化）",
+        final="完整補強模型（基準示範策略）", rel2="杯體對準模型（最終提交）",
         abl_title="資料集消融實驗：初始位置 × 光照（各 250 筆、4 萬步；5 個評估種子）",
         abl=["位置窄\n光照窄", "位置窄\n光照寬", "位置寬\n光照窄", "位置寬\n光照寬"],
         aug_title="影像資料增強的影響（位置寬、各 250 筆、4 萬步；5 個評估種子）",
         aug=["光照窄\n關閉增強", "光照窄\n開啟增強", "光照寬\n關閉增強", "光照寬\n開啟增強"],
-        cmp_title="官方任務成功率與終止時刻堆疊成功率（5 個評估種子，平均 ± 標準差）",
-        cmp=["final 6 萬步", "final 6 萬步\nh50", "rel 8 萬步", "rel 8 萬步\nh50", "rel2 8 萬步\n（最終提交）", "rel2 8 萬步\nh50"],
+        cmp_title="官方任務成功率與第 14 秒堆疊成功率（5 個評估種子，平均 ± 標準差）",
+        cmp=["完整補強", "完整補強\n（50 步）", "釋放策略", "釋放策略\n（50 步）", "杯體對準\n（最終提交）", "杯體對準\n（50 步）"],
         loss_title="訓練損失（L1 + 10 × KL，對數座標）", loss="訓練損失",
         loss_main="主要模型", loss_abl="消融實驗模型（虛線 = 開啟影像資料增強）",
         pending="評估中",
@@ -113,7 +113,12 @@ def step_curve():
                 markeredgecolor="white", markeredgewidth=1.5, label=label)
         ax.annotate(f"{ys[-1]:.0f}%", (xs[-1] * 1000, ys[-1]), textcoords="offset points",
                     xytext=(6, -3 if key == "final" else 3), fontsize=8, color=INK)
-    ax.set_ylim(0, 105)
+    if LANG == "zh":
+        for x, y, c, t in [(60000, OFF.get("final_060000"), BLUE, "選用 6 萬步"), (80000, OFF.get("rel2_080000"), ORANGE, "選用 8 萬步")]:
+            if y is not None:
+                ax.scatter([x], [y], s=150, facecolor="none", edgecolor=c, lw=1.4, zorder=4)
+                ax.annotate(t, (x, y), textcoords="offset points", xytext=(-20, -20 if c == BLUE else 10), fontsize=7.5, color=c)
+    ax.set_ylim(0, 108)
     ax.set_xlabel(T["step"], color=INK2, fontsize=9)
     ax.set_ylabel(T["official"] + " (%)", color=INK2, fontsize=9)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:.0f}k"))

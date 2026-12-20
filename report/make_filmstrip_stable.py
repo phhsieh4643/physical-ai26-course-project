@@ -35,7 +35,7 @@ eps = sorted(root.glob("ep*"))
 stable = next(e for e in eps if good(rows_of(e)[-1]))
 topple = next(e for e in eps if any(good(r) for r in rows_of(e)) and not good(rows_of(e)[-1]))
 steps = [0, 180, 360, 480, 600, 825]
-labels = {"zh": [f"終止時仍堆疊（{stable.name}）", f"釋放後倒下（{topple.name}）"],
+labels = {"zh": [f"第 14 秒仍維持堆疊（{stable.name}）", f"釋放後倒下（{topple.name}）"],
           "en": [f"stays stacked ({stable.name})", f"topples after release ({topple.name})"]}[lang]
 
 fig, axes = plt.subplots(2, len(steps), figsize=(2.4 * len(steps), 2.1 * 2))
