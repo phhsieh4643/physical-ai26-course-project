@@ -79,10 +79,10 @@ def lim(r, pad):
     return r[0] - pad, r[1] + pad
 
 
-def fig_distribution(data):
-    fig, axes = plt.subplots(len(DATASETS), 3, figsize=(10, 12.2), dpi=150)
+def fig_distribution(data, datasets=DATASETS, fname="dataset_distribution.png"):
+    fig, axes = plt.subplots(len(datasets), 3, figsize=(10, 3.05 * len(datasets)), dpi=150)
     heads = ["藍杯的起始位置", "粉杯的起始位置", "燈光（強度 × 色溫）"]
-    for r, (tag, name) in enumerate(DATASETS):
+    for r, (tag, name) in enumerate(datasets):
         d = data[name]
         for c, key in enumerate(("blue_cup", "pink_cup", "light")):
             ax = axes[r, c]
@@ -102,14 +102,14 @@ def fig_distribution(data):
             ax.set_title(f"{tag}（{len(pts)} 筆）｜涵蓋格 {ok}/{n * n}", fontsize=9, color=INK, loc="left")
             if r == 0:
                 ax.text(0, 1.22, heads[c], transform=ax.transAxes, fontsize=11, color=INK, weight="bold")
-            if r == len(DATASETS) - 1:
+            if r == len(datasets) - 1:
                 ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8, color=INK2)
             ax.set_ylabel("色溫（K）" if key == "light" else "y（公尺）", fontsize=8, color=INK2)
             style(ax)
     fig.text(0.01, 0.005, "黑框 = 公開評估的隨機範圍；格線 = 驗證規格的網格；淺綠格 = 此格示範數量足夠"
              "（位置每格 ≥ 3 筆、燈光每格 ≥ 5 筆）；每個點 = 一筆示範的初始狀態。", fontsize=8, color=INK2)
     fig.tight_layout(rect=(0, 0.015, 1, 1))
-    fig.savefig(OUT / "dataset_distribution.png")
+    fig.savefig(OUT / fname)
     plt.close(fig)
 
 
@@ -172,6 +172,18 @@ def fig_eval_vs_data(data, rollouts):
     plt.close(fig)
 
 
+# Section 7: the 2x2 ablation datasets and the dataset of the submitted model.
+DATASETS_SEC7 = [("NN：位置窄、燈光窄", "cup_abl_NN"), ("NW：位置窄、燈光寬", "cup_abl_NW"),
+                 ("WN：位置寬、燈光窄", "cup_abl_WN"), ("WW：位置寬、燈光寬", "cup_abl_WW"),
+                 ("cup_rel2（最終）", "cup_rel2")]
+
+
+def main_sec7():
+    OUT.mkdir(parents=True, exist_ok=True)
+    data = {name: load(name) for _, name in DATASETS_SEC7}
+    fig_distribution(data, DATASETS_SEC7, "dataset_distribution_ablation.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     data = {name: load(name) for _, name in DATASETS}
@@ -188,4 +200,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main_sec7() if "--sec7" in sys.argv else main()

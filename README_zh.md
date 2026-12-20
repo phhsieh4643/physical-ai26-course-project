@@ -619,6 +619,22 @@ compare 是用「各模型自己的訓練資料」來分組，不同模型的分
 | 評估 | 官方評估與疊穩測試，5 個評估種子各 100 個回合；**評估一律使用官方的寬範圍** |
 | 任務名稱 | `HCIS-CupStacking-Abl-Pos{Narrow,Wide}-Light{Narrow,Wide}-v0` |
 
+**4 組資料的分布**（最下面一排是最後交出的模型用的 cup_rel2，供對照；圖的看法和 2.5 相同）：
+
+![消融資料集的分布](report/figures/zh/dataset_distribution_ablation.png)
+
+| 資料集 | 藍杯涵蓋格 | 粉杯涵蓋格 | 燈光涵蓋格 | 說明 |
+|---|---|---|---|---|
+| NN | 6/16 | 3/16 | 2/9 | 位置和燈光都和 v1 一樣只在一小塊 |
+| NW | 5/16 | 3/16 | **9/9** | 燈光涵蓋整個評估範圍，位置仍只在一小塊 |
+| WN | **16/16** | **16/16** | 2/9 | 位置涵蓋整個評估範圍，燈光只在一小塊 |
+| WW | **16/16** | **16/16** | **9/9** | 位置和燈光都涵蓋整個評估範圍 |
+| cup_rel2 | 16/16 | 16/16 | 9/9 | 和 WW 相同範圍，但資料量約 5 倍（1204 筆） |
+
+四組的資料量、示範程式、訓練設定都相同，**只差在位置和燈光的範圍**，所以成功率的差異可以直接歸因於這兩個因素。
+
+**結果：**
+
 ![消融實驗](report/figures/zh/exp_ablation.png)
 
 | | 燈光窄 | 燈光寬 |
@@ -991,6 +1007,7 @@ python3 report/seed_stats.py                         # 平均與標準差
 
 ```bash
 PYTHONPATH=report .venv/bin/python report/make_readme_figs.py                                      # 第 2、6 節的圖
+PYTHONPATH=report .venv/bin/python report/make_readme_figs.py --sec7                               # 7.5 消融資料集的分布
 PYTHONPATH=report .venv/bin/python report/distribution_tables.py > report/distribution_tables.md   # 附錄 A
 .venv/bin/python report/fixed_split.py datasets/tung/cup_v1 outputs/rollout/<評估紀錄>.jsonl ...     # 6.4
 .venv/bin/python report/make_exp_figs.py zh                                                          # 第 7 節的圖（en：英文版）
