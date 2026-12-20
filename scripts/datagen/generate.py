@@ -73,6 +73,10 @@ from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksColle
 # Maps gym task id → (StateMachineClass, device_type)
 TASK_REGISTRY = {
     "HCIS-CupStacking-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-SingleArm-Wide-v0": (CupStackingStateMachine, "keyboard"),
+    # 2x2 dataset ablation (position range x light range), same state machine
+    **{f"HCIS-CupStacking-Abl-Pos{p}-Light{l}-v0": (CupStackingStateMachine, "keyboard")
+       for p in ("Narrow", "Wide") for l in ("Narrow", "Wide")},
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }

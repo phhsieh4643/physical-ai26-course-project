@@ -110,6 +110,14 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
     }
     reference_weights: dict[str, float] = {"name": 0.99, "color": 0.01}
     task_description_template: str = "pick up the {blue_cup} and place it on the {pink_cup}."
+    # Collection randomization (offsets from each cup's init_state.pos, metres; light ranges).
+    # Defaults are the shipped values (dataset v1). CupStackingWideEnvCfg widens them (dataset v2).
+    cup_pose_ranges: dict = {
+        "blue_cup": {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "z": (0.0, 0.0)},
+        "pink_cup": {"x": (0.02, 0.05), "y": (0.02, 0.05), "z": (0.0, 0.0)},
+    }
+    light_intensity_range: tuple = (4500.0, 5500.0)
+    light_color_temperature_range: tuple = (5300.0, 5900.0)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -155,29 +163,78 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
             random_options=[
                 # Resample when the cups land closer than 11 cm (they would overlap).
                 randomize_objects_apart(
-                    pose_ranges={
-                        "blue_cup": {
-                            "x": (-0.05, 0.05),
-                            "y": (-0.05, 0.05),
-                            "z": (0.0, 0.0),
-                        },
-                        "pink_cup": {
-                            "x": (0.02, 0.05),
-                            "y": (0.02, 0.05),
-                            "z": (0.0, 0.0),
-                        },
-                    },
+                    pose_ranges=self.cup_pose_ranges,
                     min_distance=0.11,
                 ),
                 # The scene's RectLight, the light the evaluation files randomize. Choose the ranges your data
                 # should cover; the evaluation files use intensity 2500-8000 and 3000-6500 K.
                 randomize_light_conditions(
                     "rect_light",
-                    intensity_range=(4500.0, 5500.0),
+                    intensity_range=self.light_intensity_range,
                     color_variation=0.0,
                     textures=[],
-                    color_temperature_range=(5300.0, 5900.0),
+                    color_temperature_range=self.light_color_temperature_range,
                 ),
                 choose_object_reference_forms(self.reference_weights),
             ],
         )
+
+
+@configclass
+class CupStackingWideSceneCfg(CupStackingSceneCfg):
+    """Same scene; cups centred on the public eval file's nominal positions."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.blue_cup.init_state.pos = (8.90, 6.48, 1.0)
+        self.pink_cup.init_state.pos = (9.10, 6.48, 1.0)
+
+
+@configclass
+class CupStackingWideEnvCfg(CupStackingEnvCfg):
+    """Dataset v2 (feedback-driven refinement): cover the spec area in my_specs/ --
+    each cup +-0.10 m around the eval nominal position, light over the full eval ranges."""
+
+    scene: CupStackingWideSceneCfg = CupStackingWideSceneCfg(env_spacing=15.0)
+    cup_pose_ranges: dict = {
+        "blue_cup": {"x": (-0.10, 0.10), "y": (-0.10, 0.10), "z": (0.0, 0.0)},
+        "pink_cup": {"x": (-0.10, 0.10), "y": (-0.10, 0.10), "z": (0.0, 0.0)},
+    }
+    light_intensity_range: tuple = (2500.0, 8000.0)
+    light_color_temperature_range: tuple = (3000.0, 6500.0)
+    # Match the evaluation's name/color wording (eval/cup_stacking_eval.py). Set after v2 was
+    # recorded (v2 used the default 0.99/0.01); ACT ignores the text, but language-conditioned
+    # policies and the Object Properties spec do not.
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+
+
+# ---------------------------------------------------------------------------
+# 2x2 dataset ablation: cup position range (narrow = shipped default, wide = eval range)
+# x light range (narrow = shipped default, wide = eval range). Everything else is equal,
+# including the wording weights, so only these two factors differ between the four datasets.
+# ---------------------------------------------------------------------------
+_NARROW_LIGHT = dict(intensity=(4500.0, 5500.0), temperature=(5300.0, 5900.0))
+_WIDE_LIGHT = dict(intensity=(2500.0, 8000.0), temperature=(3000.0, 6500.0))
+
+
+@configclass
+class AblPosNarrowLightNarrowEnvCfg(CupStackingEnvCfg):
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+
+
+@configclass
+class AblPosNarrowLightWideEnvCfg(CupStackingEnvCfg):
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+    light_intensity_range: tuple = _WIDE_LIGHT["intensity"]
+    light_color_temperature_range: tuple = _WIDE_LIGHT["temperature"]
+
+
+@configclass
+class AblPosWideLightNarrowEnvCfg(CupStackingWideEnvCfg):
+    light_intensity_range: tuple = _NARROW_LIGHT["intensity"]
+    light_color_temperature_range: tuple = _NARROW_LIGHT["temperature"]
+
+
+@configclass
+class AblPosWideLightWideEnvCfg(CupStackingWideEnvCfg):
+    pass
