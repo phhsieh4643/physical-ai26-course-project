@@ -46,7 +46,7 @@ Affiliation: Department of Electrical Engineering, National Cheng Kung Universit
 2. 藍杯相對於粉杯的垂直高度差介於 8–10 cm。 
    - $0.08\ \mathrm{m}\leq z_b-z_p\leq 0.10\ \mathrm{m}$
 
-其中，$(x_b,y_b,z_b)$ 與 $(x_p,y_p,z_p)$ 分別代表藍杯與粉杯的位置座標。
+其中， $(x_b,y_b,z_b)$ 與 $(x_p,y_p,z_p)$ 分別代表藍杯與粉杯的位置座標。
 
 然而官方評估僅判斷任務執行過程中是否曾達到上述條件，未進一步確認夾爪釋放後的堆疊狀態。因此本研究後續另外引入固定終止時刻的堆疊成功率作為補充評估指標，以分析模型的實際堆疊品質。
 
