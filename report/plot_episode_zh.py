@@ -31,7 +31,7 @@ def style(a):
         a.spines[s].set_color(GRID)
 
 
-def main(root, ep, out):
+def main(root, ep, out, label=None):
     ds = LeRobotDataset(root.rstrip("/").split("datasets/")[-1], root=root, episodes=[ep], video_backend="pyav")
     n, fps = ds.num_frames, ds.fps
     state = np.stack([ds.hf_dataset[i]["observation.state"].numpy() for i in range(n)])
@@ -74,11 +74,12 @@ def main(root, ep, out):
         for i in picks:
             a.axvline(i / fps, color=INK2, lw=0.8, ls="--")
     ax.set_xlabel("時間（秒）", fontsize=9, color=INK2)
-    fig.suptitle(f"{root.rstrip('/').split('/')[-1]} 第 {ep} 筆示範（{n} 幀，{fps} fps）；虛線為上方影像的取樣時刻",
+    fig.suptitle(f"{label or root.rstrip('/').split('/')[-1]} 第 {ep} 筆示範（{n} 幀，{fps} fps）；虛線為上方影像的取樣時刻",
                  fontsize=10, color=INK, x=0.06, ha="left")
     fig.savefig(out, bbox_inches="tight", facecolor="white")
     print(out, n, picks)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]), sys.argv[3])
+    # optional 4th argument: dataset label shown in the title (default: the folder name)
+    main(sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)

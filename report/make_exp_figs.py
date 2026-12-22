@@ -16,7 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
-LANG = sys.argv[1] if len(sys.argv) > 1 else "zh"
+NEW = "--new" in sys.argv  # new README (2026-12-23): Chinese dataset names, no codes
+LANG = next((x for x in sys.argv[1:] if not x.startswith("--")), "zh")
 if LANG == "zh":
     for fam in ("Noto Sans CJK TC", "Noto Sans Mono CJK TC", "Noto Serif CJK TC"):
         if any(f.name == fam for f in font_manager.fontManager.ttflist):
@@ -169,24 +170,27 @@ def parse_loss(path):
     return [(i + 1) * LOG_FREQ for i in range(len(losses))], losses
 
 
-def loss_curves():
+ABL_NAME = {}  # code -> label in the legends (filled in --new mode)
+
+
+def loss_curves(fname="exp_loss.png", main=None):
     fig = plt.figure(figsize=(9, 7), dpi=200)
     gs = fig.add_gridspec(2, 2, hspace=0.45, wspace=0.12)
     a0 = fig.add_subplot(gs[0, :]); a1 = fig.add_subplot(gs[1, 0], sharey=a0); a2 = fig.add_subplot(gs[1, 1], sharey=a0)
     axes = [a0, a1, a2]
-    for name, color, label in [("final", BLUE, T["final"] + ("（訓練至 12 萬步）" if LANG == "zh" else " (120k)")),
-                               ("act_cup_rel2", ORANGE, T["rel2"])]:
+    for name, color, label in main or [("final", BLUE, T["final"] + ("（訓練至 12 萬步）" if LANG == "zh" else " (120k)")),
+                                       ("act_cup_rel2", ORANGE, T["rel2"])]:
         s_, l = parse_loss(f"logs/train_{name}.log")
         axes[0].plot(s_, l, color=color, lw=1.4, label=f"{label}（{l[-1]:.3f}）")
     colors = {"NN": BLUE, "NW": ORANGE, "WN": AQUA, "WW": YELLOW}
     for k, c in colors.items():
         s_, l = parse_loss(f"logs/train_act_abl_{k}.log")
-        axes[1].plot(s_, l, color=c, lw=1.4, label=f"{k}（{l[-1]:.3f}）")
+        axes[1].plot(s_, l, color=c, lw=1.4, label=f"{ABL_NAME.get(k, k)}（{l[-1]:.3f}）")
     for k in ("WN", "WW"):
         for aug in ("", "_aug"):
             s_, l = parse_loss(f"logs/train_act_abl_{k}{aug}.log")
             axes[2].plot(s_, l, color=colors[k], lw=1.4, ls="--" if aug else "-",
-                         label=f"{k}{'＋影像增強' if aug else ''}（{l[-1]:.3f}）")
+                         label=f"{ABL_NAME.get(k, k)}{'＋影像增強' if aug else ''}（{l[-1]:.3f}）")
     for ax, sub in zip(axes, (T["loss_main"], T["loss_abl"], T["loss_aug"])):
         ax.set_yscale("log")
         ax.set_xlabel("訓練步數（萬步）" if LANG == "zh" else "training step (k)", color=INK2, fontsize=9)
@@ -198,7 +202,7 @@ def loss_curves():
     for ax in axes[:2]:
         ax.set_ylabel(T["loss"], color=INK2, fontsize=9)
     fig.suptitle(T["loss_title"] + ("；括號內為最後一次記錄的損失（最後 200 步的平均）" if LANG == "zh" else ""), color=INK, fontsize=10, x=0.01, ha="left")
-    save(fig, "exp_loss.png")
+    save(fig, fname)
 
 
 def loss_e123():
@@ -216,7 +220,16 @@ def loss_e123():
     save(fig, "loss_v1_v2_v3.png")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and NEW:
+    ABL_NAME.update(NN="位置窄、光照窄", NW="位置窄、光照寬", WN="位置寬、光照窄", WW="位置寬、光照寬")
+    paired_bars(["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50"],
+                ["基本示範\n100 步", "基本示範\n50 步", "原地釋放\n100 步", "原地釋放\n50 步",
+                 "杯體對準\n100 步\n（最終提交）", "杯體對準\n50 步"],
+                "三個示範方式模型的兩種成功率（5 組評估種子，平均 ± 標準差）", "new_official_vs_stable.png", highlight=4)
+    loss_curves("new_loss.png", [("final", BLUE, "基本示範模型（訓練至 12 萬步）"),
+                                 ("rel", AQUA, "原地釋放模型"),
+                                 ("act_cup_rel2", ORANGE, "杯體對準模型（最終提交）")])
+elif __name__ == "__main__":
     step_curve()
     paired_bars(["abl_NN", "abl_NW", "abl_WN", "abl_WW"], T["abl"], T["abl_title"], "exp_ablation.png")
     paired_bars(["abl_WN", "abl_WN_aug", "abl_WW", "abl_WW_aug"], T["aug"], T["aug_title"], "exp_augmentation.png")

@@ -12,6 +12,7 @@
 """
 import glob
 import json
+import sys
 import math
 from pathlib import Path
 
@@ -133,7 +134,7 @@ def abl_interaction():
                         xytext=(8, 6 if light == "寬光照範圍" else -10), fontsize=8.5, color=INK)
             ax.annotate(f"{ys[0]:.1f}%", (0, ys[0]), textcoords="offset points",
                         xytext=(-34, 8 if light == "窄光照範圍" else -4), fontsize=8.5, color=color)
-        ax.set_xticks([0, 1]); ax.set_xticklabels(["窄位置範圍", "寬位置範圍"], fontsize=9)
+        ax.set_xticks(range(len(groups))); ax.set_xticklabels(["窄位置範圍", "寬位置範圍"], fontsize=9)
         ax.set_xlabel("杯體位置取樣範圍", fontsize=8.5, color=INK2)
         ax.set_xlim(-0.45, 1.8); ax.set_ylim(0, 100)
         ax.set_title(title, fontsize=9.5, color=INK, loc="left")
@@ -167,7 +168,10 @@ def loss_vs_success():
 
 
 # ---------------------------------------------------------------- 5. 雙指標權衡散點圖
-def tradeoff_scatter():
+TRADE_NAMES = ["完整補強模型（基準示範策略）", "釋放策略模型", "杯體對準模型"]
+
+
+def tradeoff_scatter(fname="tradeoff_scatter.png"):
     cfg = [("final60k", "100 步", BLUE, "o"), ("final60k_h50", "50 步", BLUE, "^"),
            ("rel80k", "100 步", AQUA, "o"), ("rel80k_h50", "50 步", AQUA, "^"),
            ("rel2_80k", "100 步（最終提交）", ORANGE, "o"), ("rel2_80k_h50", "50 步", ORANGE, "^")]
@@ -188,15 +192,15 @@ def tradeoff_scatter():
     ax.set_xlim(90, 101.5); ax.set_ylim(30, 75)
     ax.set_xlabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2); ax.set_ylabel(STACK + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
-    ax.legend(handles=[Line2D([0], [0], marker="s", ls="", color=BLUE, label="完整補強模型（基準示範策略）", ms=7),
-                       Line2D([0], [0], marker="s", ls="", color=AQUA, label="釋放策略模型", ms=7),
-                       Line2D([0], [0], marker="s", ls="", color=ORANGE, label="杯體對準模型", ms=7),
+    ax.legend(handles=[Line2D([0], [0], marker="s", ls="", color=BLUE, label=TRADE_NAMES[0], ms=7),
+                       Line2D([0], [0], marker="s", ls="", color=AQUA, label=TRADE_NAMES[1], ms=7),
+                       Line2D([0], [0], marker="s", ls="", color=ORANGE, label=TRADE_NAMES[2], ms=7),
                        Line2D([0], [0], marker="o", ls="", color=INK2, label="每 100 步重新預測", ms=6),
                        Line2D([0], [0], marker="^", ls="", color=INK2, label="每 50 步重新預測", ms=6),
                        Line2D([0], [0], color=INK2, ls="--", lw=1, label="Pareto 前緣（依平均值）")],
               fontsize=7.5, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     style(ax, grid="both")
-    save(fig, "tradeoff_scatter.png")
+    save(fig, fname)
 
 
 # ---------------------------------------------------------------- 6. 釋放偏差散點圖
@@ -218,7 +222,33 @@ def release_rows():
     return rows
 
 
-def release_scatter():
+
+def loss_vs_success_new():
+    """Final training loss vs official success (seed 42), new README names; no E1-E3."""
+    pts = [("位置窄、光照窄", 0.038, SEED["abl_NN"]["official"]["per_seed"]["42"], AQUA, (-82, 6)),
+           ("位置窄、光照寬", 0.038, SEED["abl_NW"]["official"]["per_seed"]["42"], AQUA, (8, 4)),
+           ("位置寬、光照窄", 0.040, SEED["abl_WN"]["official"]["per_seed"]["42"], AQUA, (8, -4)),
+           ("位置寬、光照寬", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA, (-84, -8)),
+           ("基本示範模型（12 萬步）", 0.035, 94, ORANGE, (8, -16)),
+           ("原地釋放模型（8 萬步）", 0.039, 95, ORANGE, (8, 2)),
+           ("杯體對準模型（8 萬步）", 0.038, 100, ORANGE, (-150, 4))]
+    fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=200)
+    for name, x, y, c, o in pts:
+        ax.scatter(x, y, s=52, color=c, marker="s" if c == ORANGE else "o", edgecolor="white", lw=1.2, zorder=3)
+        ax.annotate(name, (x, y), textcoords="offset points", xytext=o, fontsize=7.5, color=INK)
+    ax.set_xlim(0.0335, 0.0415); ax.set_ylim(-5, 108)
+    ax.set_xlabel("最終訓練損失（最後 200 個訓練步的平均）", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
+    from matplotlib.lines import Line2D
+    ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=AQUA, label="實驗二的模型（4 萬步，關閉影像增強）", ms=6),
+                       Line2D([0], [0], marker="s", ls="", color=ORANGE, label="實驗一的模型（開啟影像增強）", ms=6)],
+              fontsize=7.5, frameon=False, loc="center right")
+    style(ax, grid="both")
+    save(fig, "new_loss_vs_success.png")
+
+RELEASE_TITLE = "釋放策略模型"
+
+
+def release_scatter(fname="release_scatter.png"):
     rows = release_rows()
     fig, ax = plt.subplots(figsize=(7.8, 3.7), dpi=200)
     for xy, tilt, ok, flips in rows:
@@ -240,10 +270,10 @@ def release_scatter():
                        Line2D([0], [0], marker="X", ls="", color=ORANGE, label="第 14 秒未維持堆疊", ms=7),
                        Line2D([0], [0], marker="o", ls="", mfc="none", mec=INK2, label="夾爪反覆開合", ms=10)],
               fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
-    ax.set_title(f"釋放策略模型（50 步）的 {len(rows)} 個評估回合", fontsize=9.5, color=INK, loc="left")
+    ax.set_title(f"{RELEASE_TITLE}（50 步）的 {len(rows)} 個評估回合", fontsize=9.5, color=INK, loc="left")
     ax.set_xlim(0, 2.5); ax.set_ylim(2.5, 8.6)
     style(ax, grid="both")
-    save(fig, "release_scatter.png")
+    save(fig, fname)
     ok = [r for r in rows if r[2]]; bad = [r for r in rows if not r[2]]
     print(f"stacked {len(ok)}: xy {sum(r[0] for r in ok)/len(ok):.2f} cm, tilt {sum(r[1] for r in ok)/len(ok):.1f}")
     print(f"toppled {len(bad)}: xy {sum(r[0] for r in bad)/len(bad):.2f} cm, tilt {sum(r[1] for r in bad)/len(bad):.1f}, "
@@ -251,23 +281,23 @@ def release_scatter():
 
 
 # ---------------------------------------------------------------- 7. 影像增強（兩項指標分開）
-def aug_split():
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), dpi=200, sharey=True)
-    groups = [("WN\n窄光照範圍", "abl_WN", "abl_WN_aug"), ("WW\n寬光照範圍", "abl_WW", "abl_WW_aug")]
+def aug_split(fname="aug_split.png", groups=None, names=("關閉影像增強", "開啟影像增強"), width=8):
+    fig, axes = plt.subplots(1, 2, figsize=(width, 3.2), dpi=200, sharey=True)
+    groups = groups or [("WN\n窄光照範圍", "abl_WN", "abl_WN_aug"), ("WW\n寬光照範圍", "abl_WW", "abl_WW_aug")]
     for ax, metric, title in [(axes[0], "official", "(a) " + OFFICIAL), (axes[1], "stable", "(b) " + STACK)]:
         for i, (lab, k0, k1) in enumerate(groups):
-            for dx, k, c, name in [(-0.19, k0, BLUE, "關閉影像增強"), (0.19, k1, ORANGE, "開啟影像增強")]:
+            for dx, k, c, name in [(-0.19, k0, BLUE, names[0]), (0.19, k1, ORANGE, names[1])]:
                 y, e = m(k, metric)
                 ax.bar(i + dx, y, width=0.34, color=c, label=name if i == 0 else None)
                 ax.errorbar(i + dx, y, yerr=e, color=INK, lw=0.9, capsize=3)
                 ax.text(i + dx, y + e + 2, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
-        ax.set_xticks([0, 1]); ax.set_xticklabels([g[0] for g in groups], fontsize=8.5)
+        ax.set_xticks(range(len(groups))); ax.set_xticklabels([g[0] for g in groups], fontsize=8.5)
         ax.set_ylim(0, 105); ax.set_title(title, fontsize=9.5, color=INK, loc="left")
         style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, l, frameon=False, fontsize=8.5, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.07))
-    save(fig, "aug_split.png")
+    save(fig, fname)
 
 
 # ---------------------------------------------------------------- 8. 兩項指標的判定方式
@@ -409,6 +439,17 @@ def final_breakdown():
     print(c)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--new" in sys.argv:  # new README (2026-12-23): no dataset codes
+    RELEASE_TITLE = "原地釋放模型"
+    release_scatter("new_release_scatter.png")
+    TRADE_NAMES[:] = ["基本示範模型", "原地釋放模型", "杯體對準模型"]
+    tradeoff_scatter("new_tradeoff_scatter.png")
+    loss_vs_success_new()
+    aug_split("new_aug.png", [("位置寬、光照窄", "abl_WN", "abl_WN_aug"), ("位置寬、光照寬", "abl_WW", "abl_WW_aug")])
+    aug_split("new_horizon.png", [("基本示範模型\n（6 萬步）", "final60k", "final60k_h50"),
+                                  ("原地釋放模型\n（8 萬步）", "rel80k", "rel80k_h50"),
+                                  ("杯體對準模型\n（8 萬步）", "rel2_80k", "rel2_80k_h50")],
+              ("每 100 步重新預測（預設）", "每 50 步重新預測"), width=10)
+elif __name__ == "__main__":
     flow_loop(); h50_timeline(); abl_interaction(); loss_vs_success(); tradeoff_scatter(); release_scatter()
     aug_split(); metric_timeline(); align_geometry(); env_overview(); final_breakdown()
