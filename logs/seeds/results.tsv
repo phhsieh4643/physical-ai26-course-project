@@ -88,3 +88,12 @@ official abl_WW_aug 3 93
 stable abl_WW_aug 3 44
 stable rel2_60k 42 58
 stable final80k 42 69
+stable rel2_40k 42 12
+stable final80k 7 61
+official final80k 7 94
+stable final80k 1 67
+official final80k 1 91
+stable final80k 2 68
+official final80k 2 96
+stable final80k 3 63
+official final80k 3 95
