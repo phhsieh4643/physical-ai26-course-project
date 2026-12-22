@@ -112,6 +112,9 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
     task_description_template: str = "pick up the {blue_cup} and place it on the {pink_cup}."
     # Collection randomization (offsets from each cup's init_state.pos, metres; light ranges).
     # Defaults are the shipped values (dataset v1). CupStackingWideEnvCfg widens them (dataset v2).
+    # Cups closer than this (xy, m) are resampled up to cup_max_retries times (they would overlap).
+    cup_min_distance: float = 0.11
+    cup_max_retries: int = 5
     cup_pose_ranges: dict = {
         "blue_cup": {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "z": (0.0, 0.0)},
         "pink_cup": {"x": (0.02, 0.05), "y": (0.02, 0.05), "z": (0.0, 0.0)},
@@ -164,7 +167,8 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
                 # Resample when the cups land closer than 11 cm (they would overlap).
                 randomize_objects_apart(
                     pose_ranges=self.cup_pose_ranges,
-                    min_distance=0.11,
+                    min_distance=self.cup_min_distance,
+                    max_retries=self.cup_max_retries,
                 ),
                 # The scene's RectLight, the light the evaluation files randomize. Choose the ranges your data
                 # should cover; the evaluation files use intensity 2500-8000 and 3000-6500 K.
@@ -289,3 +293,15 @@ class CupStackingInstructEnvCfg(CupStackingWideEnvCfg):
     def reference_text(self, form: str) -> str:
         template = INSTRUCT_TEMPLATE_REV if form.endswith("_rev") else INSTRUCT_TEMPLATE
         return template.format(**{name: refs[form] for name, refs in self.object_references.items()})
+
+
+@configclass
+class CupStackingInstructFarPinkEnvCfg(CupStackingInstructEnvCfg):
+    """Extra demos for the advanced task (S5): pink on blue only, cups at least 25 cm apart.
+    Why: S4 fails mostly on pink-on-blue with a long carry (lowers ~6 cm short of the blue cup), and
+    cup_instruct_dart has fewer such demos (27% of pink-on-blue vs 37% of blue-on-pink start > 25 cm apart).
+    Same scene, light and cup ranges as CupStackingInstructEnvCfg; only the direction and the distance differ."""
+
+    reference_weights: dict = {"name_rev": 0.5, "color_rev": 0.5}
+    cup_min_distance: float = 0.25
+    cup_max_retries: int = 50

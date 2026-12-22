@@ -79,6 +79,7 @@ TASK_REGISTRY = {
        for p in ("Narrow", "Wide") for l in ("Narrow", "Wide")},
     # Advanced task: the instruction says which cup goes on top
     "HCIS-CupStacking-Instruct-v0": (CupStackingInstructStateMachine, "keyboard"),
+    "HCIS-CupStacking-InstructFarPink-v0": (CupStackingInstructStateMachine, "keyboard"),
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }
