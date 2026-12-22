@@ -159,9 +159,10 @@ def fig_eval_vs_data(data, rollouts, models=MODELS, fname="eval_vs_data.png"):
             ax.scatter(ev[ok, 0], ev[ok, 1], s=34, marker="o", facecolor="#078a1c", edgecolor="white", lw=0.7, zorder=4)
             ax.scatter(ev[~ok, 0], ev[~ok, 1], s=40, marker="x", color=BAD, lw=1.6, zorder=5)
             if r == 0:
-                ax.set_title(f"{label}\n官方任務成功率 {nsucc}%", fontsize=10.5, color=INK, loc="left")
+                ax.set_title(f"{label}\n官方任務成功率 {nsucc}%", fontsize=10.5, color=INK, loc="left", linespacing=1.45)
             if c == 0:
-                ax.set_ylabel(f"{rlab}\n" + ("色溫（K）" if key == "light" else "y（公尺）"), fontsize=9, color=INK)
+                ax.set_ylabel(f"{rlab}\n" + ("色溫（K）" if key == "light" else "y（公尺）"), fontsize=9, color=INK,
+                              linespacing=1.6)
             ax.set_xlabel("強度" if key == "light" else "x（公尺）", fontsize=8.5, color=INK2)
             style(ax)
     handles = [

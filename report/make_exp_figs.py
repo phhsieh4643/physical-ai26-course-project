@@ -156,7 +156,7 @@ def paired_bars(names, labels, title, fname, highlight=None):
         ax.get_xticklabels()[highlight].set_fontweight("bold")
     ax.set_ylim(0, 128); ax.set_yticks(range(0, 101, 20))
     ax.set_ylabel(T["rate"], color=INK2, fontsize=9)
-    ax.set_title(title, color=INK, fontsize=10, loc="left")
+    ax.set_title(title, color=INK, fontsize=10, loc="left", linespacing=1.4)
     style(ax)
     ax.bar(0, 0, color=BLUE, label=T["official"])
     ax.bar(0, 0, color=ORANGE, label=T["stable"])
@@ -222,10 +222,15 @@ def loss_e123():
 
 if __name__ == "__main__" and NEW:
     ABL_NAME.update(NN="位置窄、光照窄", NW="位置窄、光照寬", WN="位置寬、光照窄", WW="位置寬、光照寬")
+    T.update(loss_main="(a) 實驗一的三個模型", loss_abl="(b) 實驗二的四個模型（關閉影像資料增強）",
+             loss_aug="(c) 影像資料增強的比較（虛線為開啟）")
+    paired_bars(["abl_NN", "abl_NW", "abl_WN", "abl_WW"], T["abl"],
+                "實驗二：杯體位置與光照的取樣範圍\n各 250～251 筆、4 萬步；5 組評估種子，平均 ± 樣本標準差",
+                "new_ablation.png")
     paired_bars(["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50"],
                 ["基本示範\n100 步", "基本示範\n50 步", "原地釋放\n100 步", "原地釋放\n50 步",
                  "杯體對準\n100 步\n（最終提交）", "杯體對準\n50 步"],
-                "三個示範方式模型的兩種成功率（5 組評估種子，平均 ± 標準差）", "new_official_vs_stable.png", highlight=4)
+                "實驗一三個模型的兩項成功率（5 組評估種子，平均 ± 樣本標準差）", "new_official_vs_stable.png", highlight=4)
     loss_curves("new_loss.png", [("final", BLUE, "基本示範模型（訓練至 12 萬步）"),
                                  ("rel", AQUA, "原地釋放模型"),
                                  ("act_cup_rel2", ORANGE, "杯體對準模型（最終提交）")])

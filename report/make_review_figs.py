@@ -228,14 +228,16 @@ def loss_vs_success_new():
     pts = [("位置窄、光照窄", 0.038, SEED["abl_NN"]["official"]["per_seed"]["42"], AQUA, (-82, 6)),
            ("位置窄、光照寬", 0.038, SEED["abl_NW"]["official"]["per_seed"]["42"], AQUA, (8, 4)),
            ("位置寬、光照窄", 0.040, SEED["abl_WN"]["official"]["per_seed"]["42"], AQUA, (8, -4)),
-           ("位置寬、光照寬", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA, (-84, -8)),
+           ("位置寬、光照寬", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA, (-70, -30)),
            ("基本示範模型（12 萬步）", 0.035, 94, ORANGE, (8, -16)),
            ("原地釋放模型（8 萬步）", 0.039, 95, ORANGE, (8, 2)),
            ("杯體對準模型（8 萬步）", 0.038, 100, ORANGE, (-150, 4))]
     fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=200)
     for name, x, y, c, o in pts:
-        ax.scatter(x, y, s=52, color=c, marker="s" if c == ORANGE else "o", edgecolor="white", lw=1.2, zorder=3)
-        ax.annotate(name, (x, y), textcoords="offset points", xytext=o, fontsize=7.5, color=INK)
+        ax.scatter(x, y, s=52 if c == ORANGE else 40, color=c, marker="s" if c == ORANGE else "o", edgecolor="white",
+                   lw=1.2, zorder=3 if c == ORANGE else 4)
+        lead = dict(arrowstyle="-", color=INK2, lw=0.6) if name == "位置寬、光照寬" else None
+        ax.annotate(name, (x, y), textcoords="offset points", xytext=o, fontsize=7.5, color=INK, arrowprops=lead)
     ax.set_xlim(0.0335, 0.0415); ax.set_ylim(-5, 108)
     ax.set_xlabel("最終訓練損失（最後 200 個訓練步的平均）", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
@@ -291,7 +293,7 @@ def aug_split(fname="aug_split.png", groups=None, names=("關閉影像增強", "
                 ax.bar(i + dx, y, width=0.34, color=c, label=name if i == 0 else None)
                 ax.errorbar(i + dx, y, yerr=e, color=INK, lw=0.9, capsize=3)
                 ax.text(i + dx, y + e + 2, f"{y:.1f}", ha="center", fontsize=7.5, color=INK)
-        ax.set_xticks(range(len(groups))); ax.set_xticklabels([g[0] for g in groups], fontsize=8.5)
+        ax.set_xticks(range(len(groups))); ax.set_xticklabels([g[0] for g in groups], fontsize=8.5, linespacing=1.4)
         ax.set_ylim(0, 105); ax.set_title(title, fontsize=9.5, color=INK, loc="left")
         style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
@@ -332,12 +334,12 @@ def metric_timeline():
 
 
 # ---------------------------------------------------------------- 9. 三種位置對準策略（俯視示意）
-def align_geometry():
+def align_geometry(titles=None, notes=None, fname="align_geometry.png"):
     from matplotlib.patches import Circle, Rectangle
     PINK = "#d6336c"
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9), dpi=200)
-    titles = ["(a) 夾取前位置對準（4.3）", "(b) 釋放前位置對準（4.5）", "(c) 杯體中心偏差補償（6.4）"]
-    notes = ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
+    titles = titles or ["(a) 夾取前位置對準（4.3）", "(b) 釋放前位置對準（4.5）", "(c) 杯體中心偏差補償（6.4）"]
+    notes = notes or ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
              "夾爪中心對準粉杯中心（≤ 8 mm）；\n藍杯在夾爪中的偏差 Δp 未處理\n（釋放偏差觀測範圍 0.7～1.5 cm）",
              "夾爪目標改為 $p_{\\mathrm{pink}}-\\Delta p$，\n使藍杯中心對準粉杯中心\n（偏差 ≤ 4 mm）才下降"]
     for ax, t, note, i in zip(axes, titles, notes, range(3)):
@@ -369,7 +371,7 @@ def align_geometry():
                         Line2D([0], [0], marker="+", ls="", color=PINK, ms=10, mew=1.8, label="粉杯中心（實線輪廓）"),
                         Line2D([0], [0], color="#9a6700", lw=1.3, label="$\\Delta p = p_{\\mathrm{blue}} - p_{\\mathrm{gripper}}$")],
                loc="lower center", ncol=4, fontsize=8.5, frameon=False, bbox_to_anchor=(0.5, -0.05))
-    save(fig, "align_geometry.png")
+    save(fig, fname)
 
 
 # ---------------------------------------------------------------- 10. 任務環境（實際模擬畫面＋標註）
@@ -450,6 +452,11 @@ if __name__ == "__main__" and "--new" in sys.argv:  # new README (2026-12-23): n
                                   ("原地釋放模型\n（8 萬步）", "rel80k", "rel80k_h50"),
                                   ("杯體對準模型\n（8 萬步）", "rel2_80k", "rel2_80k_h50")],
               ("每 100 步重新預測（預設）", "每 50 步重新預測"), width=10)
+    align_geometry(["(a) 夾取前對準（三種策略皆有）", "(b) 放杯前對準：基本示範、原地釋放", "(c) 放杯前對準：杯體對準"],
+                   ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
+                    "夾爪中心對準粉杯中心（≤ 8 mm）；\n藍杯在夾爪中的偏差 Δp 未處理\n（示範程式的釋放偏差 0.74～1.48 cm）",
+                    "夾爪目標改為 $p_{\\mathrm{pink}}-\\Delta p$，\n使藍杯中心對準粉杯中心\n（偏差 ≤ 4 mm）才下降"],
+                   "ch2_align_geometry.png")
 elif __name__ == "__main__":
     flow_loop(); h50_timeline(); abl_interaction(); loss_vs_success(); tradeoff_scatter(); release_scatter()
     aug_split(); metric_timeline(); align_geometry(); env_overview(); final_breakdown()

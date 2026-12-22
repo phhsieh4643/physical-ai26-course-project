@@ -83,9 +83,16 @@ def step_curve():
                 continue
             ax.plot(xs, ys, color=color, lw=2, marker="o", ms=5, markeredgecolor="white", markeredgewidth=1.5,
                     label=label)
+            other = data["rel2" if key == "final" else "final"]
             for x, y in zip(xs, ys):
-                ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(0, 6 if key == "final" else -12),
-                            ha="center", fontsize=7, color=color)
+                # Higher of the two models at the same step is labelled above, the lower one below;
+                # on the dotted lines (6萬, 8萬) the label moves sideways so that it does not sit on the line.
+                above = (y >= other[x]) if x in other else key == "final"
+                side = x in (60, 80)
+                xt = (-5 if above else 5) if side else 0
+                ha = ("right" if above else "left") if side else "center"
+                ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(xt, 5 if above else -12),
+                            ha=ha, fontsize=7, color=color)
         for x, color in ((60, BLUE), (80, ORANGE)):
             ax.axvline(x, color=color, lw=0.8, ls=":", alpha=0.8)
         ax.set_ylim(0, 108); ax.set_xlim(5, 125)
@@ -95,9 +102,9 @@ def step_curve():
         vf.style(ax)
     axes[0].set_ylabel("成功率（%）", fontsize=8.5, color=INK2)
     axes[0].legend(frameon=False, fontsize=8, loc="lower right")
-    fig.text(0.01, 0.0, "種子 42，各 100 回合；點線為第 4 章比較時使用的權重（基本示範 6 萬步、杯體對準 8 萬步）。",
-             fontsize=8, color=INK2)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.text(0.01, 0.01, "種子 42，各 100 回合；點線為第 4 章比較時使用的權重（基本示範 6 萬步、杯體對準 8 萬步）。",
+             fontsize=8, color=INK2, va="bottom")
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(OUT / "ch4_step_curve.png")
     plt.close(fig)
     return off, stab

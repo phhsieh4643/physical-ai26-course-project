@@ -104,10 +104,10 @@ def ranges():
         (a0, a1), (b0, b1) = NARROW[key]
         ax.add_patch(Rectangle((a0, b0), a1 - a0, b1 - b0, facecolor=col, alpha=0.55, edgecolor=col, lw=1.4))
         ax.text((x0 + x1) / 2, y0 + 0.006, f"{name}：寬 20 × 20 cm", ha="center", va="bottom", fontsize=9.5, color=INK)
-    ax.annotate("藍杯：窄 10 × 10 cm\n（寬範圍的 25%）", xy=(8.90, 6.53), xytext=(8.815, 6.545), fontsize=9, color=INK,
-                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
-    ax.annotate("粉杯：窄 3 × 3 cm\n（寬範圍的 2%）", xy=(9.105, 6.48), xytext=(9.13, 6.53), fontsize=9, color=INK,
-                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+    ax.annotate("藍杯：窄\n10 × 10 cm\n（寬範圍的 25%）", xy=(8.90, 6.50), xytext=(8.81, 6.50), fontsize=9, color=INK,
+                va="center", ha="left", linespacing=1.35, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+    ax.annotate("粉杯：窄\n3 × 3 cm\n（寬範圍的 2%）", xy=(9.12, 6.475), xytext=(9.135, 6.53), fontsize=9, color=INK,
+                va="center", ha="left", linespacing=1.35, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
     ax.set_xlim(8.78, 9.22); ax.set_ylim(6.36, 6.60); ax.set_aspect("equal")
     ax.set_xlabel("x（公尺）", fontsize=9, color=INK2); ax.set_ylabel("y（公尺）", fontsize=9, color=INK2)
     ax.set_title("(a) 杯體初始位置（俯視；機械手臂位於下方 y = 6.00 處）", fontsize=10.5, color=INK, loc="left")
@@ -118,15 +118,16 @@ def ranges():
     (a0, a1), (b0, b1) = NARROW["light"]
     ax.add_patch(Rectangle((a0, b0), a1 - a0, b1 - b0, facecolor=LIGHT_PT, alpha=0.6, edgecolor=LIGHT_PT, lw=1.4))
     ax.text(5250, 3150, "寬：強度 2500～8000、色溫 3000～6500 K", ha="center", fontsize=9.5, color=INK)
-    ax.annotate("窄：強度 4500～5500、色溫 5300～5900 K\n（寬範圍的 3%）", xy=(5500, 5600), xytext=(5750, 4300),
-                fontsize=9, color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+    ax.annotate("窄：強度 4500～5500\n色溫 5300～5900 K\n（寬範圍的 3%）", xy=(5500, 5500), xytext=(5900, 4500),
+                fontsize=9, color=INK, va="center", ha="left", linespacing=1.35,
+                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
     ax.set_xlim(2200, 8300); ax.set_ylim(2800, 6700)
     ax.set_xlabel("光照強度（RectLight intensity）", fontsize=9, color=INK2); ax.set_ylabel("色溫（K）", fontsize=9, color=INK2)
     ax.set_title("(b) 光照條件", fontsize=10.5, color=INK, loc="left")
     rf.style(ax)
-    fig.text(0.01, 0.0, "淺色＝寬（與官方評估範圍相同）；深色＝窄（課程預設範圍）。百分比為窄範圍占寬範圍的面積比例。",
-             fontsize=9.5, color=INK2)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.text(0.01, 0.015, "淺色＝寬（與官方評估範圍相同）；深色＝窄（課程預設範圍）。百分比為窄範圍占寬範圍的面積比例。",
+             fontsize=9.5, color=INK2, va="bottom")
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(OUT / "ch2_ranges.png")
     plt.close(fig)
 
@@ -195,9 +196,11 @@ def release_strip():
     ax.set_yticklabels(["示範資料：杯體對準\n（12 筆測試）", "示範資料：原地釋放\n（4 筆檢查）",
                         f"模型：第 14 秒已傾倒\n（{len(rows) - ok_n} 回合）", f"模型：第 14 秒仍疊好\n（{ok_n} 回合）"],
                        fontsize=9)
+    for t in ax.get_yticklabels():
+        t.set_linespacing(1.5)
     ax.set_ylim(0.0, 3.85); ax.set_xlim(0, 2.5)
     ax.set_xlabel("藍杯第一次被放開時，兩杯中心的水平偏差（cm）", fontsize=9.5, color=INK2)
-    ax.set_title("上：原地釋放模型的 20 個評估回合（每個記號為一個回合）；下：示範資料本身的釋放偏差範圍",
+    ax.set_title("上：原地釋放模型（50 步）的 20 個評估回合（每個記號為一個回合）；下：示範資料本身的釋放偏差範圍",
                  fontsize=9.5, color=INK, loc="left")
     vf.style(ax, grid="x")
     fig.tight_layout()
