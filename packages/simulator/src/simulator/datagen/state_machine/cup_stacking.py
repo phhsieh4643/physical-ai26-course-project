@@ -199,10 +199,20 @@ class CupStackingStateMachine(StateMachineBase):
         env.scene.update(dt=env.physics_dt)
         self._rest_ee_pos_w = self._ee_pos_w(robot).clone()
 
+    def _cup_positions_w(self, env) -> tuple[torch.Tensor, torch.Tensor]:
+        """World positions (copies) of the cup to pick up and the cup to stack it on, per env.
+
+        The base task always moves the blue cup onto the pink cup. Subclasses can swap the roles per
+        env (CupStackingInstructStateMachine). Below, ``blue_cup_*`` means the cup being moved and
+        ``pink_cup_*`` the cup it is stacked on."""
+        return (env.scene[_BLUE_CUP_NAME].data.root_pos_w.clone(),
+                env.scene[_PINK_CUP_NAME].data.root_pos_w.clone())
+
     def success_mask(self, env) -> torch.Tensor:
-        """(num_envs,) bool: which envs have the blue cup centered over and above the pink cup."""
-        blue_cup_pos = env.scene[_BLUE_CUP_NAME].data.root_pos_w - env.scene.env_origins
-        pink_cup_pos = env.scene[_PINK_CUP_NAME].data.root_pos_w - env.scene.env_origins
+        """(num_envs,) bool: which envs have the moved cup centered over and above the other cup."""
+        blue_cup_pos, pink_cup_pos = self._cup_positions_w(env)
+        blue_cup_pos = blue_cup_pos - env.scene.env_origins
+        pink_cup_pos = pink_cup_pos - env.scene.env_origins
 
         done = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
         done = torch.logical_and(done, blue_cup_pos[:, 0] < pink_cup_pos[:, 0] + _SUCCESS_X_RANGE[1])
@@ -224,8 +234,8 @@ class CupStackingStateMachine(StateMachineBase):
     def get_action(self, env) -> torch.Tensor:
         robot = env.scene["robot"]
 
-        blue_cup_pos_w = env.scene[_BLUE_CUP_NAME].data.root_pos_w.clone()
-        pink_cup_pos_w = env.scene[_PINK_CUP_NAME].data.root_pos_w.clone()
+        blue_cup_pos_w, pink_cup_pos_w = self._cup_positions_w(env)  # moved cup, cup to stack on
+        target_cup_root_w = pink_cup_pos_w.clone()
 
         device = env.device
         num_envs = env.num_envs
@@ -240,7 +250,7 @@ class CupStackingStateMachine(StateMachineBase):
             self._grasp_off = self._ee_pos_w(robot)[:, :2] - blue_cup_pos_w[:, :2]
         if self._event >= 4 and self._grasp_off is not None:
             pink_cup_pos_w[:, :2] += self._grasp_off  # hand target that puts the blue cup over the pink cup
-        cup_err = torch.linalg.norm(blue_cup_pos_w[:, :2] - env.scene[_PINK_CUP_NAME].data.root_pos_w[:, :2], dim=-1)
+        cup_err = torch.linalg.norm(blue_cup_pos_w[:, :2] - target_cup_root_w[:, :2], dim=-1)
         if self._event == 0:
             target_pos_w, gripper_cmd = self._phase_move_above_target(blue_cup_pos_w, num_envs, device)
         elif self._event == 1:
@@ -266,8 +276,11 @@ class CupStackingStateMachine(StateMachineBase):
             if step == 0 and os.environ.get("SM_DEBUG"):
                 print(f"[SM_DEBUG] release cup-cup xy cm: {[round(v * 100, 2) for v in cup_err.tolist()]} "
                       f"off={[round(v * 100, 2) for v in self._grasp_off.norm(dim=-1).tolist()]} "
-                      f"hand-pink={[round(v * 100, 2) for v in (self._ee_pos_w(robot)[:, :2] - env.scene[_PINK_CUP_NAME].data.root_pos_w[:, :2]).norm(dim=-1).tolist()]} "
-                      f"extra4={self._place_extra} extra5={self._release_extra}", flush=True)
+                      f"hand-pink={[round(v * 100, 2) for v in (self._ee_pos_w(robot)[:, :2] - target_cup_root_w[:, :2]).norm(dim=-1).tolist()]} "
+                      f"extra4={self._place_extra} extra5={self._release_extra} "
+                      f"forms={getattr(env, 'object_reference_forms', None)} "
+                      f"target_xy={[[round(v, 3) for v in r] for r in (target_cup_root_w[:, :2] - env.scene.env_origins[:, :2]).tolist()]} "
+                      f"moved_xy={[[round(v, 3) for v in r] for r in (blue_cup_pos_w[:, :2] - env.scene.env_origins[:, :2]).tolist()]}", flush=True)
         else:
             target_pos_w, gripper_cmd = self._phase_lift_away(pink_cup_pos_w, num_envs, device)
 
@@ -478,3 +491,41 @@ class CupStackingStateMachine(StateMachineBase):
     @property
     def step_count(self) -> int:
         return self._step_count
+
+
+class CupStackingInstructStateMachine(CupStackingStateMachine):
+    """Instruction-conditioned cup stacking (advanced task): each env's task text says which cup goes on top.
+
+    The episode's direction is read from its reference form (``env.object_reference_forms``): forms
+    ending in ``_rev`` mean "pick up the pink cup and place it on the blue cup", the others the base
+    direction. Everything else (phases, gates, release fixes) is the base state machine."""
+
+    def _cup_positions_w(self, env) -> tuple[torch.Tensor, torch.Tensor]:
+        blue = env.scene[_BLUE_CUP_NAME].data.root_pos_w.clone()
+        pink = env.scene[_PINK_CUP_NAME].data.root_pos_w.clone()
+        forms = getattr(env, "object_reference_forms", None) or ["name"] * env.num_envs
+        rev = torch.tensor([f.endswith("_rev") for f in forms], dtype=torch.bool, device=blue.device).unsqueeze(-1)
+        return torch.where(rev, pink, blue), torch.where(rev, blue, pink)
+
+    # DART-style recovery demos (off by default). SmolVLA learned the clean demos well offline but in closed loop
+    # came down 2-5 cm off the cup centre and grasped air: the demos never show a hand that is off and corrects.
+    # With probability SM_DART_PROB per env, phase 0 aims the hover point 1.5-4 cm off the cup in a random
+    # direction; phase 1 then has to centre the hand at hover height (the _APPROACH_XY_GATE) before descending.
+    _dart_off: torch.Tensor | None = None
+
+    def reset(self) -> None:
+        super().reset()
+        self._dart_off = None
+
+    def _phase_move_above_target(self, blue_cup_pos_w, num_envs, device):
+        target_pos_w, gripper_cmd = super()._phase_move_above_target(blue_cup_pos_w, num_envs, device)
+        prob = float(os.environ.get("SM_DART_PROB", "0"))
+        if prob <= 0.0:
+            return target_pos_w, gripper_cmd
+        if self._dart_off is None or self._dart_off.shape[0] != num_envs:
+            angle = torch.rand(num_envs, device=device) * 2.0 * math.pi
+            radius = 0.015 + 0.025 * torch.rand(num_envs, device=device)
+            on = (torch.rand(num_envs, device=device) < prob).float()
+            self._dart_off = torch.stack([torch.cos(angle), torch.sin(angle)], dim=-1) * (radius * on).unsqueeze(-1)
+        target_pos_w[:, :2] += self._dart_off
+        return target_pos_w, gripper_cmd

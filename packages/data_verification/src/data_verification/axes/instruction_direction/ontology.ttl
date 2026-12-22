@@ -1,0 +1,104 @@
+# OWL vocabulary of the Instruction Direction axis (extends ontology/core.ttl).
+# Added for the Advanced Level task "Instructed Cup Stacking": the task text
+# says which cup goes on which ("pick up the pink cup and place it on the
+# blue cup"), so the same scene has two correct outcomes. A policy can only
+# learn to follow the instruction if every stacking direction has enough
+# demonstrations, and if every demonstration actually ends with the cups
+# stacked in the direction its own task text asks for.
+#
+# An InstructionDirectionAxis has StackDirectionRequirements. A requirement
+# names the moved object and the base object (TaskObjects, each with the
+# phrases the task text may use for it, cp:phrase) and asks for
+#   - at least minEpisodesPerDirection episodes whose task text names the moved
+#     object before the base object (coverage of the direction), and
+#   - in each such episode, the moved object's last-frame position within
+#     maxFinalOffset (m, horizontal) of the base object's and at least
+#     minHeightAbove (m) higher (the demonstration follows its instruction).
+#
+# Recorded facts (ingest):
+#   an Episode has a FinalObjectPosition per recorded object (its last frame).
+# Derived by the verifier, never written by hand:
+#   verify  each requirement's episodeCount (Verification), and one
+#           DirectionPlacement per finished run and requirement (Comparison).
+
+@prefix cp:      <http://taica.course/cp/ontology#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<http://taica.course/cp/ontology/instruction_direction> a owl:Ontology ;
+    dcterms:title "Instruction Direction axis (Advanced Level, instructed cup stacking)"@en ;
+    owl:imports <http://taica.course/cp/ontology> ;
+    owl:versionIRI <http://taica.course/cp/ontology/instruction_direction/1.0.0> .
+
+# ---- Recorded facts -----------------------------------------------------------
+
+cp:FinalObjectPosition a owl:Class ;
+    rdfs:subClassOf
+        [ a owl:Restriction ; owl:onProperty cp:name ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:string ] ,
+        [ a owl:Restriction ; owl:onProperty cp:positionX ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:decimal ] ,
+        [ a owl:Restriction ; owl:onProperty cp:positionY ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:decimal ] ,
+        [ a owl:Restriction ; owl:onProperty cp:positionZ ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:decimal ] ;
+    rdfs:label "Final Object Position"@en ;
+    rdfs:comment "Where one object (its IsaacLab scene name) is in the last recorded frame of an episode, world frame, metres."@en .
+
+# ---- Requirements -------------------------------------------------------------
+
+cp:InstructionDirectionAxis a owl:Class ;
+    rdfs:subClassOf
+        cp:GeneralizationAxis ,
+        [ a owl:Restriction ; owl:onProperty cp:hasRequirement ; owl:allValuesFrom cp:StackDirectionRequirement ] ;
+    rdfs:label "Instruction Direction"@en ;
+    rdfs:comment "Advanced Level axis: the task text decides which object is moved and which is the base; the scene does not change. Its requirements are stack direction requirements."@en .
+
+cp:StackDirectionRequirement a owl:Class ;
+    rdfs:subClassOf
+        cp:AxisRequirement ,
+        [ a owl:Restriction ; owl:onProperty cp:hasMovedObject ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass cp:TaskObject ] ,
+        [ a owl:Restriction ; owl:onProperty cp:hasBaseObject ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass cp:TaskObject ] ,
+        [ a owl:Restriction ; owl:onProperty cp:minEpisodesPerDirection ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:positiveInteger ] ,
+        [ a owl:Restriction ; owl:onProperty cp:maxFinalOffset ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:decimal ] ,
+        [ a owl:Restriction ; owl:onProperty cp:minHeightAbove ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:decimal ] ;
+    rdfs:label "Stack Direction Requirement"@en ;
+    rdfs:comment "One stacking direction (moved object onto base object): the minimum number of dataset episodes that ask for it, and how close the last frame must be to that outcome."@en .
+
+# ---- Verification results -----------------------------------------------------
+
+cp:DirectionPlacement a owl:Class ;
+    rdfs:subClassOf
+        [ a owl:Restriction ; owl:onProperty cp:ofRun ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass cp:Run ] ,
+        [ a owl:Restriction ; owl:onProperty cp:ofRequirement ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass cp:StackDirectionRequirement ] ,
+        [ a owl:Restriction ; owl:onProperty cp:covered ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:boolean ] ;
+    rdfs:label "Direction Placement"@en ;
+    rdfs:comment "A finished run whose instruction asks for the requirement's direction, and whether that direction has at least minEpisodesPerDirection dataset episodes."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( cp:FinalObjectPosition cp:StackDirectionRequirement cp:DirectionPlacement
+                  cp:Dataset cp:Episode cp:Rollout cp:Run cp:TaskObject cp:Position cp:Finding ) .
+
+# ---- Object properties --------------------------------------------------------
+
+cp:hasFinalPosition a owl:ObjectProperty ;
+    rdfs:label "has final position"@en ;
+    rdfs:comment "An episode has the last-frame position of each recorded object."@en .
+cp:hasMovedObject a owl:ObjectProperty ; rdfs:label "has moved object"@en .
+cp:hasBaseObject a owl:ObjectProperty ; rdfs:label "has base object"@en .
+
+# ---- Datatype properties ------------------------------------------------------
+
+cp:minEpisodesPerDirection a owl:DatatypeProperty ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:label "minimum episodes per direction"@en .
+cp:maxFinalOffset a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "maximum final offset"@en ;
+    rdfs:comment "Largest horizontal distance (m) between the moved and the base object in the last frame of a demonstration that follows its instruction."@en .
+cp:minHeightAbove a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "minimum height above"@en ;
+    rdfs:comment "Smallest height (m) of the moved object above the base object in the last frame of a demonstration that follows its instruction."@en .
+cp:recordedFinalObject a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "recorded final object"@en ;
+    rdfs:comment "The name of an object a dataset has an object_position.<name> column for, read at the last frame of each episode."@en .

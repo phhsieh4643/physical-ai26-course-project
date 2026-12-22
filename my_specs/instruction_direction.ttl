@@ -1,0 +1,37 @@
+# Instruction Direction axis (Advanced Level, instructed cup stacking).
+#
+# The task text decides which cup is moved and which is the base. Two checks
+# per direction:
+#   - coverage: at least minEpisodesPerDirection episodes ask for it;
+#   - outcome: in each of them the last frame shows the moved cup within
+#     maxFinalOffset (m, horizontal) of the base cup and at least
+#     minHeightAbove (m) higher, so no demonstration teaches the wrong
+#     direction for its instruction.
+#
+#   uv run python scripts/store.py verify --store stores/<repo_name> --spec my_specs/instruction_direction.ttl
+#
+# Values chosen:
+#   minEpisodesPerDirection 150: the instruction is the only input that tells
+#     the two directions apart, so each needs a share comparable to the whole
+#     Entry Level dataset of one direction per reference form (2 forms x ~75).
+#   maxFinalOffset 0.02 and minHeightAbove 0.08: the same thresholds as the
+#     evaluation's success check (advanced/eval/cup_stacking_instruct_eval.py:
+#     xy_tolerance 0.02, z_range 0.08-0.10), so a demonstration passes exactly
+#     when it would count as a success.
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+spec:instruction_direction_axis a cp:InstructionDirectionAxis ;
+    cp:hasRequirement spec:blue_on_pink , spec:pink_on_blue .
+
+spec:blue_cup a cp:TaskObject ; cp:name "blue_cup" ; cp:phrase "blue cup" , "blue object" .
+spec:pink_cup a cp:TaskObject ; cp:name "pink_cup" ; cp:phrase "pink cup" , "pink object" .
+
+spec:blue_on_pink a cp:StackDirectionRequirement ;
+    cp:hasMovedObject spec:blue_cup ; cp:hasBaseObject spec:pink_cup ;
+    cp:minEpisodesPerDirection 150 ; cp:maxFinalOffset 0.02 ; cp:minHeightAbove 0.08 .
+
+spec:pink_on_blue a cp:StackDirectionRequirement ;
+    cp:hasMovedObject spec:pink_cup ; cp:hasBaseObject spec:blue_cup ;
+    cp:minEpisodesPerDirection 150 ; cp:maxFinalOffset 0.02 ; cp:minHeightAbove 0.08 .

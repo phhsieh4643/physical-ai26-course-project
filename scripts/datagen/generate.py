@@ -66,7 +66,7 @@ from isaaclab.managers import DatasetExportMode, TerminationTermCfg
 from isaaclab_tasks.utils import parse_env_cfg
 from leisaac.enhance.managers import EnhanceDatasetExportMode, StreamingRecorderManager
 
-from simulator.datagen.state_machine.cup_stacking import CupStackingStateMachine
+from simulator.datagen.state_machine.cup_stacking import CupStackingInstructStateMachine, CupStackingStateMachine
 from simulator.datagen.state_machine.cutlery_arrangement import CutleryArrangementStateMachine
 from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksCollectionStateMachine
 
@@ -77,6 +77,8 @@ TASK_REGISTRY = {
     # 2x2 dataset ablation (position range x light range), same state machine
     **{f"HCIS-CupStacking-Abl-Pos{p}-Light{l}-v0": (CupStackingStateMachine, "keyboard")
        for p in ("Narrow", "Wide") for l in ("Narrow", "Wide")},
+    # Advanced task: the instruction says which cup goes on top
+    "HCIS-CupStacking-Instruct-v0": (CupStackingInstructStateMachine, "keyboard"),
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }

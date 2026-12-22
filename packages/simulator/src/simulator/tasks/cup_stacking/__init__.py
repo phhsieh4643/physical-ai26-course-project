@@ -30,3 +30,13 @@ for _pos in ("Narrow", "Wide"):
                 "env_cfg_entry_point": f"{__name__}.cup_stacking_env_cfg:AblPos{_pos}Light{_light}EnvCfg",
             },
         )
+
+# Advanced task: the instruction says which cup goes on top (see CupStackingInstructEnvCfg).
+gym.register(
+    id="HCIS-CupStacking-Instruct-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.cup_stacking_env_cfg:CupStackingInstructEnvCfg",
+    },
+)

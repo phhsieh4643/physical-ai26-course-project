@@ -238,3 +238,54 @@ class AblPosWideLightNarrowEnvCfg(CupStackingWideEnvCfg):
 @configclass
 class AblPosWideLightWideEnvCfg(CupStackingWideEnvCfg):
     pass
+
+
+# ---------------------------------------------------------------------------
+# Advanced task: instruction-conditioned cup stacking. Each episode's task text says which cup goes on
+# top ("pick up the blue cup and place it on the pink cup." or the reverse). Scene, cup and light ranges
+# are the wide (eval) ranges. The direction rides on the reference form so that it is drawn per
+# episode by the existing reset event (and keyed by the counted episode id in scripts/rollout.py):
+# forms "name"/"color" = blue on pink, "name_rev"/"color_rev" = pink on blue.
+# ---------------------------------------------------------------------------
+INSTRUCT_REFERENCES: dict[str, dict[str, str]] = {
+    "blue_cup": {"name": "blue cup", "color": "blue object", "name_rev": "blue cup", "color_rev": "blue object"},
+    "pink_cup": {"name": "pink cup", "color": "pink object", "name_rev": "pink cup", "color_rev": "pink object"},
+}
+INSTRUCT_WEIGHTS: dict[str, float] = {"name": 0.25, "color": 0.25, "name_rev": 0.25, "color_rev": 0.25}
+INSTRUCT_TEMPLATE = "pick up the {blue_cup} and place it on the {pink_cup}."
+INSTRUCT_TEMPLATE_REV = "pick up the {pink_cup} and place it on the {blue_cup}."
+
+
+def is_reversed(env) -> torch.Tensor:
+    """(num_envs,) bool: the episode asks for the pink cup on top of the blue cup."""
+    forms = getattr(env, "object_reference_forms", None) or ["name"] * env.num_envs
+    return torch.tensor([f.endswith("_rev") for f in forms], dtype=torch.bool, device=env.device)
+
+
+def instructed_cup_on_top(env, xy_tolerance: float, z_range: tuple[float, float]) -> torch.Tensor:
+    """Success: the cup the instruction names first is centred on the other cup (same tolerances as
+    the base task: |dx|, |dy| <= xy_tolerance and the root height difference within z_range)."""
+    blue = env.scene["blue_cup"].data.root_pos_w
+    pink = env.scene["pink_cup"].data.root_pos_w
+    offset = torch.where(is_reversed(env).unsqueeze(-1), pink - blue, blue - pink)
+    done = torch.all(torch.abs(offset[:, :2]) <= xy_tolerance, dim=1)
+    return done & (offset[:, 2] >= z_range[0]) & (offset[:, 2] <= z_range[1])
+
+
+@configclass
+class InstructTerminationsCfg(SingleArmFrankaTerminationsCfg):
+    success = DoneTerm(func=instructed_cup_on_top, params={"xy_tolerance": 0.02, "z_range": (0.08, 0.10)})
+
+
+@configclass
+class CupStackingInstructEnvCfg(CupStackingWideEnvCfg):
+    """Advanced task: stack the cup the instruction names first onto the other one (50% each way)."""
+
+    terminations: InstructTerminationsCfg = InstructTerminationsCfg()
+    object_references: dict[str, dict[str, str]] = INSTRUCT_REFERENCES
+    reference_weights: dict = INSTRUCT_WEIGHTS
+    task_description_template: str = INSTRUCT_TEMPLATE
+
+    def reference_text(self, form: str) -> str:
+        template = INSTRUCT_TEMPLATE_REV if form.endswith("_rev") else INSTRUCT_TEMPLATE
+        return template.format(**{name: refs[form] for name, refs in self.object_references.items()})
