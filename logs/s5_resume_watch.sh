@@ -8,6 +8,7 @@ simenv() { export PATH=$HOME/.local/bin:$(echo "$PATH" | tr : '\n' | grep -v ana
 jlog() { grep -ao "outputs/rollout/[0-9-]*.jsonl" "$1" | tail -1; }
 [ "$1" != 0 ] && while kill -0 $1 2>/dev/null; do sleep 60; done
 while pgrep -f "bash logs/seeds_run.sh" >/dev/null; do sleep 60; done  # an extra eval worker may still be running
+source logs/gpu_guard.sh; wait_gpu 10000 0 $L
 C=outputs/train/smolvla_S5/checkpoints/010000/pretrained_model
 A="--task=advanced/eval/cup_stacking_instruct_eval.py --device=cuda --enable_cameras --eval_rounds=100 --num_envs 2 --headless --seed 42 --policy_type=lerobot-smolvla --policy_checkpoint_path=$C"
 W=report/rollout_frames/instruct/S5_10k_watch_s42; rm -rf $W

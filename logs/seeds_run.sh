@@ -6,6 +6,7 @@ export PATH=$HOME/.local/bin:$(echo "$PATH" | tr : '\n' | grep -v anaconda3 | pa
 source scripts/sim_env.sh
 Q=logs/seeds/queue.txt; R=logs/seeds/results.tsv; L=logs/seeds/run.log
 log() { echo "$(date '+%F %T') $*" >> $L; }
+source logs/gpu_guard.sh
 pop() { flock $Q.lock bash -c "head -1 $Q; sed -i 1d $Q"; }
 run_one() {  # test name ckpt seed -> prints success % or nothing
   local t=$1 n=$2 c=$3 s=$4 f=logs/seeds/${1}_${2}_s${4}.log
@@ -27,6 +28,7 @@ worker() {
     job=$(pop); [ -z "$job" ] && break
     set -- $job
     for try in 1 2; do
+      wait_gpu 9500 0 $L
       r=$(run_one $1 $2 $3 $4)
       if [ -n "$r" ]; then echo "$1 $2 $4 $r" >> $R; log "worker $W: $1 $2 s$4 = $r"; break; fi
       log "worker $W: $1 $2 s$4 FAILED (try $try)"; sleep 30
