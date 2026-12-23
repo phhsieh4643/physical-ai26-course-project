@@ -11,13 +11,15 @@
 #   uv run python scripts/store.py verify --store stores/<repo_name> --spec my_specs/instruction_direction.ttl
 #
 # Values chosen:
-#   minEpisodesPerDirection 150: the instruction is the only input that tells
-#     the two directions apart, so each needs a share comparable to the whole
-#     Entry Level dataset of one direction per reference form (2 forms x ~75).
+#   minEpisodesPerDirection 150 (our choice, ~75 per reference form): the
+#     object-property spec asks 30 per reference; the instruction is the only
+#     input that tells the two directions apart, so each direction and form
+#     gets about 2.5 times that.
 #   maxFinalOffset 0.02 and minHeightAbove 0.08: the same thresholds as the
 #     evaluation's success check (advanced/eval/cup_stacking_instruct_eval.py:
-#     xy_tolerance 0.02, z_range 0.08-0.10), so a demonstration passes exactly
-#     when it would count as a success.
+#     xy_tolerance 0.02, z_range 0.08-0.10). The offset is the distance between
+#     the cup centres (a circle), slightly stricter than the eval's |dx|, |dy|
+#     <= 0.02 (a square), so a demonstration that passes also counts as a success.
 
 @prefix cp:   <http://taica.course/cp/ontology#> .
 @prefix spec: <http://taica.course/cp/spec/mine#> .
