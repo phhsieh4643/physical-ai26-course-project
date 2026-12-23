@@ -58,6 +58,16 @@ _PLACE_MAX_EXTRA_STEPS = 90
 _RELEASE_XY_GATE = 0.004
 _RELEASE_MAX_EXTRA_STEPS = 0  # holding while pressed on the pink cup pushed it 2-3 cm sideways
 _RELEASE_Z_OFFSET = 0.09
+# Slow placement (SM_SLOW_PLACE=1, off by default). Models trained on the demos above aligned the cups well
+# but ~1/3 of the stacks that reached the success pose fell within 0.25 s of the release, and those came down
+# faster (3.0 vs 2.5 cm in the last 0.25 s). The base demo drops 16 cm in ~9 steps (1.8 cm/step) and opens
+# at once. With SM_SLOW_PLACE phase 5 goes fast to _SLOW_Z_OFFSET above the release height, then lowers at
+# _SLOW_LOWER_SPEED, holds the cup on the pink cup before opening, and phase 7 first lifts straight up slowly.
+_SLOW_Z_OFFSET = 0.03
+_SLOW_FAST_STEPS = 15
+_SLOW_LOWER_SPEED = 0.0015
+_SLOW_PLACE_STEPS = 60
+_SLOW_LIFT_SPEED = 0.003
 _GRIPPER_DOWN_ROLL_W = math.pi
 _GRIPPER_DOWN_PITCH_W = 0.0
 _GRIPPER_DOWN_YAW_OFFSET_RANGE = (-0.15, 0.15)
@@ -160,6 +170,9 @@ class CupStackingStateMachine(StateMachineBase):
             30,  # Phase 6: Open the gripper in place (the cup settles on the pink cup before the hand moves)
             80,  # Phase 7: Move up and away
         ]
+        self._slow_place = os.environ.get("SM_SLOW_PLACE", "0") == "1"
+        if self._slow_place:
+            self._events_dt[5] = _SLOW_PLACE_STEPS
 
     # ------------------------------------------------------------------
     # StateMachineBase interface
@@ -318,6 +331,9 @@ class CupStackingStateMachine(StateMachineBase):
     def _phase_lower_to_release(self, pink_cup_pos_w, num_envs, device):
         target_pos_w = pink_cup_pos_w.clone()
         target_pos_w[:, 2] += _RELEASE_Z_OFFSET
+        if self._slow_place:
+            above = _SLOW_Z_OFFSET - _SLOW_LOWER_SPEED * max(0, self._step_count - _SLOW_FAST_STEPS)
+            target_pos_w[:, 2] += max(0.0, above)
         #target_pos_w[:, 1] += 0.01 # +y 1cm
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_CLOSE)
 
@@ -329,6 +345,8 @@ class CupStackingStateMachine(StateMachineBase):
     def _phase_lift_away(self, pink_cup_pos_w, num_envs, device):
         target_pos_w = pink_cup_pos_w.clone()
         target_pos_w[:, 2] += _LIFT_Z_OFFSET
+        if self._slow_place:
+            target_pos_w[:, 2] += min(0.0, _RELEASE_Z_OFFSET + _SLOW_LIFT_SPEED * self._step_count - _LIFT_Z_OFFSET)
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_OPEN)
 
     def advance(self) -> None:
