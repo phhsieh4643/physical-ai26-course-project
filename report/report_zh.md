@@ -150,7 +150,7 @@ $$\Delta\mathbf{p}=\mathbf{p}_{blue}-\mathbf{p}_{gripper}$$
 
 $$\mathbf{p}_{target}=\mathbf{p}_{pink}-\Delta\mathbf{p}$$
 
-其中， $\mathbf{p}_{blue}$、$\mathbf{p}_{pink}$ 與 $\mathbf{p}_{gripper}$ 分別為藍杯、粉杯及夾爪中心的水平位置，$\Delta\mathbf{p}$ 為杯體中心偏差，而 $\mathbf{p}_{target}$ 為補償後的夾爪目標位置。偏差量於抬起階段結束時記錄一次，並假設其於後續搬運過程中近似不變。
+其中，$`\mathbf{p}_{\mathrm{blue}}`$、$`\mathbf{p}_{\mathrm{pink}}`$ 與 $`\mathbf{p}_{\mathrm{gripper}}`$ 分別為藍杯、粉杯及夾爪中心的水平位置，$`\Delta\mathbf{p}`$ 為杯體中心偏差，而 $`\mathbf{p}_{\mathrm{target}}`$ 為補償後的夾爪目標位置。偏差量於抬起階段結束時記錄一次，並假設其於後續搬運過程中近似不變。
 
 此外，原始示範程式僅檢查兩杯的水平位置偏差，改良後的程式則於夾爪釋放、機械手臂撤離後檢查下列條件：
 
@@ -253,7 +253,7 @@ KL 散度則用於約束 CVAE 編碼器所產生的潛在變數分布，使其�
 
 $$\mathcal{L}_{KL}=\frac{1}{B}\sum_{b=1}^{B}D_{\mathrm{KL}}\left(q_\phi(z \mid a_{b,1:T},s_b)\parallel\mathcal{N}(0,I)\right)$$
 
-其中，$a$ 與 $\hat{a}$ 分別代表專家示範動作與模型預測動作，$s_b$ 為第 $b$ 筆樣本的關節狀態，$B$ 為批次大小，$T=100$ 為動作序列長度，$D=8$ 為動作維度。$m_{b,t}$ 為 Padding Mask，有效動作位置設為 1，補齊位置設為 0。依 LeRobot 的實作方式，L1 損失仍以全部元素數 $BTD$ 進行平均。本研究採用預設的 KL 權重 $\beta=10$。
+其中，$`a`$ 與 $`\hat{a}`$ 分別代表專家示範動作與模型預測動作，$`s_b`$ 為第 $`b`$ 筆樣本的關節狀態，$`B`$ 為批次大小，$`T=100`$ 為動作序列長度，$`D=8`$ 為動作維度。$`m_{b,t}`$ 為 Padding Mask，有效動作位置設為 1，補齊位置設為 0。依 LeRobot 的實作方式，L1 損失仍以全部元素數 $BTD$ 進行平均。本研究採用預設的 KL 權重 $`\beta=10`$。
 
 **(2) SmolVLA**
 
