@@ -6,7 +6,7 @@ L=logs/s5_pipeline.log
 log() { echo "$(date '+%F %T') $*" >> $L; }
 simenv() { export PATH=$HOME/.local/bin:$(echo "$PATH" | tr : '\n' | grep -v anaconda3 | paste -sd:); unset CONDA_PREFIX PYTHONPATH; source scripts/sim_env.sh >/dev/null 2>&1; export PYTHONUNBUFFERED=1; }
 jlog() { grep -ao "outputs/rollout/[0-9-]*.jsonl" "$1" | tail -1; }
-while kill -0 $1 2>/dev/null; do sleep 60; done
+[ "$1" != 0 ] && while kill -0 $1 2>/dev/null; do sleep 60; done
 C=outputs/train/smolvla_S5/checkpoints/010000/pretrained_model
 A="--task=advanced/eval/cup_stacking_instruct_eval.py --device=cuda --enable_cameras --eval_rounds=100 --num_envs 2 --headless --seed 42 --policy_type=lerobot-smolvla --policy_checkpoint_path=$C"
 W=report/rollout_frames/instruct/S5_10k_watch_s42; rm -rf $W

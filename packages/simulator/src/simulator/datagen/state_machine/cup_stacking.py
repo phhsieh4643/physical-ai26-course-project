@@ -63,10 +63,17 @@ _RELEASE_Z_OFFSET = 0.09
 # faster (3.0 vs 2.5 cm in the last 0.25 s). The base demo drops 16 cm in ~9 steps (1.8 cm/step) and opens
 # at once. With SM_SLOW_PLACE phase 5 goes fast to _SLOW_Z_OFFSET above the release height, then lowers at
 # _SLOW_LOWER_SPEED, holds the cup on the pink cup before opening, and phase 7 first lifts straight up slowly.
+# The hand target above (+0.09 m) lies ~7 cm below where the hand stops once the cup is seated (hand ~0.16-0.18 m
+# above the pink cup root), so the base demo keeps pressing down while opening. In slow mode the moved cup's own
+# height is controlled: fast to _SLOW_Z_OFFSET above the seat, then down at _SLOW_LOWER_SPEED per step; once the
+# cup is seated (dz <= _SLOW_SEAT_DZ + 1.5 mm) the hand z is frozen there (no pressing) for opening and the lift.
+# (v1 held the cup pressed for 20 steps -> 2/40 kept; v2 opened while pressing -> fingers slid down, 29/40.)
+_SLOW_SEAT_DZ = 0.092  # moved-cup root above the other cup's root when stacked (measured 9.16-9.30 cm)
 _SLOW_Z_OFFSET = 0.03
 _SLOW_FAST_STEPS = 15
 _SLOW_LOWER_SPEED = 0.0015
-_SLOW_PLACE_STEPS = 60
+_SLOW_PLACE_STEPS = 48  # 15 fast + 20 lowering + settle (the cup lags the ramp ~5 steps)
+_SLOW_LATCH_STEP = 30  # from here (cup < 1 cm above the seat) the hand xy target is frozen: no chasing on contact
 _SLOW_LIFT_SPEED = 0.003
 _GRIPPER_DOWN_ROLL_W = math.pi
 _GRIPPER_DOWN_PITCH_W = 0.0
@@ -171,6 +178,8 @@ class CupStackingStateMachine(StateMachineBase):
             80,  # Phase 7: Move up and away
         ]
         self._slow_place = os.environ.get("SM_SLOW_PLACE", "0") == "1"
+        self._slow_xy: torch.Tensor | None = None
+        self._slow_z: torch.Tensor | None = None
         if self._slow_place:
             self._events_dt[5] = _SLOW_PLACE_STEPS
 
@@ -284,6 +293,10 @@ class CupStackingStateMachine(StateMachineBase):
         elif self._event == 5:
             target_pos_w, gripper_cmd = self._phase_lower_to_release(pink_cup_pos_w, num_envs, device)
             self._aligned = bool((cup_err <= _RELEASE_XY_GATE).all())
+            if self._slow_place and os.environ.get("SM_DEBUG") and step in (0, 15, 30, 35, 38, 41):
+                dz = (blue_cup_pos_w[:, 2] - target_cup_root_w[:, 2]) * 100
+                print(f"[SM_DEBUG] phase5 step {step}: cup-cup xy cm {[round(v * 100, 2) for v in cup_err.tolist()]} "
+                      f"dz cm {[round(v, 2) for v in dz.tolist()]}", flush=True)
         elif self._event == 6:
             target_pos_w, gripper_cmd = self._phase_open_in_place(pink_cup_pos_w, num_envs, device)
             if step == 0 and os.environ.get("SM_DEBUG"):
@@ -296,6 +309,28 @@ class CupStackingStateMachine(StateMachineBase):
                       f"moved_xy={[[round(v, 3) for v in r] for r in (blue_cup_pos_w[:, :2] - env.scene.env_origins[:, :2]).tolist()]}", flush=True)
         else:
             target_pos_w, gripper_cmd = self._phase_lift_away(pink_cup_pos_w, num_envs, device)
+        if self._slow_place and self._event >= 5:
+            ee_z = self._ee_pos_w(robot)[:, 2]
+            if self._event == 5:
+                dz = blue_cup_pos_w[:, 2] - target_cup_root_w[:, 2]
+                want = _SLOW_SEAT_DZ + max(0.0, _SLOW_Z_OFFSET - _SLOW_LOWER_SPEED * max(0, step - _SLOW_FAST_STEPS))
+                if step == 0 or self._slow_z is None:
+                    self._slow_z = torch.full_like(ee_z, float("nan"))
+                seated = torch.isnan(self._slow_z) & (dz <= _SLOW_SEAT_DZ + 0.0015) & (want <= _SLOW_SEAT_DZ + 1e-6)
+                self._slow_z = torch.where(seated, ee_z, self._slow_z)
+                target_pos_w[:, 2] = torch.where(torch.isnan(self._slow_z), ee_z + (want - dz), self._slow_z)
+            elif self._event == 6:
+                if step == 0:  # not seated (cup on the rim): hold where the hand is, do not press
+                    self._slow_z = torch.where(torch.isnan(self._slow_z), ee_z, self._slow_z)
+                target_pos_w[:, 2] = self._slow_z
+            else:
+                target_pos_w[:, 2] = torch.minimum(self._slow_z + _SLOW_LIFT_SPEED * step, target_pos_w[:, 2])
+        if (self._slow_place and os.environ.get("SM_DEBUG") and
+                (self._event, step) in ((6, 5), (6, 15), (6, 29), (7, 5), (7, 15), (7, 30), (7, 79))):
+            dz = (blue_cup_pos_w[:, 2] - target_cup_root_w[:, 2]) * 100
+            hz = (self._ee_pos_w(robot)[:, 2] - target_cup_root_w[:, 2]) * 100
+            print(f"[SM_DEBUG] phase{self._event} step {step}: cup-cup xy cm {[round(v * 100, 2) for v in cup_err.tolist()]} "
+                  f"dz cm {[round(v, 2) for v in dz.tolist()]} hand z cm {[round(v, 1) for v in hz.tolist()]}", flush=True)
 
         return self._joint_position_franka_action(env, target_pos_w, target_quat_w, gripper_cmd)
 
@@ -332,21 +367,26 @@ class CupStackingStateMachine(StateMachineBase):
         target_pos_w = pink_cup_pos_w.clone()
         target_pos_w[:, 2] += _RELEASE_Z_OFFSET
         if self._slow_place:
-            above = _SLOW_Z_OFFSET - _SLOW_LOWER_SPEED * max(0, self._step_count - _SLOW_FAST_STEPS)
-            target_pos_w[:, 2] += max(0.0, above)
+            if self._step_count >= _SLOW_LATCH_STEP and self._slow_xy is None:
+                self._slow_xy = target_pos_w[:, :2].clone()
+            if self._slow_xy is not None:
+                target_pos_w[:, :2] = self._slow_xy
         #target_pos_w[:, 1] += 0.01 # +y 1cm
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_CLOSE)
 
     def _phase_open_in_place(self, pink_cup_pos_w, num_envs, device):
         target_pos_w = pink_cup_pos_w.clone()
         target_pos_w[:, 2] += _RELEASE_Z_OFFSET
+        if self._slow_place and self._slow_xy is not None:
+            target_pos_w[:, :2] = self._slow_xy
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_OPEN)
 
     def _phase_lift_away(self, pink_cup_pos_w, num_envs, device):
         target_pos_w = pink_cup_pos_w.clone()
         target_pos_w[:, 2] += _LIFT_Z_OFFSET
         if self._slow_place:
-            target_pos_w[:, 2] += min(0.0, _RELEASE_Z_OFFSET + _SLOW_LIFT_SPEED * self._step_count - _LIFT_Z_OFFSET)
+            if self._slow_xy is not None:
+                target_pos_w[:, :2] = self._slow_xy  # straight up
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_OPEN)
 
     def advance(self) -> None:
@@ -393,6 +433,8 @@ class CupStackingStateMachine(StateMachineBase):
         self._aligned = True
         self._release_extra = 0
         self._grasp_off = None
+        self._slow_xy = None
+        self._slow_z = None
 
     # ------------------------------------------------------------------
     def _ee_pos_w(self, robot) -> torch.Tensor:
