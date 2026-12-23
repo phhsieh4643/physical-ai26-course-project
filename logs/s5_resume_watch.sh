@@ -7,6 +7,7 @@ log() { echo "$(date '+%F %T') $*" >> $L; }
 simenv() { export PATH=$HOME/.local/bin:$(echo "$PATH" | tr : '\n' | grep -v anaconda3 | paste -sd:); unset CONDA_PREFIX PYTHONPATH; source scripts/sim_env.sh >/dev/null 2>&1; export PYTHONUNBUFFERED=1; }
 jlog() { grep -ao "outputs/rollout/[0-9-]*.jsonl" "$1" | tail -1; }
 [ "$1" != 0 ] && while kill -0 $1 2>/dev/null; do sleep 60; done
+while pgrep -f "bash logs/seeds_run.sh" >/dev/null; do sleep 60; done  # an extra eval worker may still be running
 C=outputs/train/smolvla_S5/checkpoints/010000/pretrained_model
 A="--task=advanced/eval/cup_stacking_instruct_eval.py --device=cuda --enable_cameras --eval_rounds=100 --num_envs 2 --headless --seed 42 --policy_type=lerobot-smolvla --policy_checkpoint_path=$C"
 W=report/rollout_frames/instruct/S5_10k_watch_s42; rm -rf $W
@@ -14,3 +15,4 @@ W=report/rollout_frames/instruct/S5_10k_watch_s42; rm -rf $W
 log "watch S5_10k_watch_s42: $(jlog logs/watch_instruct_S5_10k_watch_s42.log)"
 log "$(python3 advanced/instruct_stats.py watch $W $(jlog logs/watch_instruct_S5_10k_watch_s42.log) | tail -1)"
 log "all done"
+bash logs/s6_pipeline.sh  # advanced-task improvements after the basic task (user, 12/23)

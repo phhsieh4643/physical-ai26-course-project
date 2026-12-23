@@ -68,6 +68,8 @@ _RELEASE_Z_OFFSET = 0.09
 # height is controlled: fast to _SLOW_Z_OFFSET above the seat, then down at _SLOW_LOWER_SPEED per step; once the
 # cup is seated (dz <= _SLOW_SEAT_DZ + 1.5 mm) the hand z is frozen there (no pressing) for opening and the lift.
 # (v1 held the cup pressed for 20 steps -> 2/40 kept; v2 opened while pressing -> fingers slid down, 29/40.)
+_PLACE_DART_Z = 0.21  # hand height above the base cup root at the short point (S6; moved cup ~12-14 cm, rim ~9.5)
+_PLACE_DART_STEPS = 80  # of the 120 transport steps spent at the short point before sliding over the target
 _SLOW_SEAT_DZ = 0.092  # moved-cup root above the other cup's root when stacked (measured 9.16-9.30 cm)
 _SLOW_Z_OFFSET = 0.03
 _SLOW_FAST_STEPS = 15
@@ -572,13 +574,24 @@ class CupStackingInstructStateMachine(CupStackingStateMachine):
     # With probability SM_DART_PROB per env, phase 0 aims the hover point 1.5-4 cm off the cup in a random
     # direction; phase 1 then has to centre the hand at hover height (the _APPROACH_XY_GATE) before descending.
     _dart_off: torch.Tensor | None = None
+    # Transport-phase recovery demos (SM_DART_PLACE_PROB, off by default; S6). S4's remaining failures were mostly
+    # pink-on-blue with the cups far apart: the hand stopped ~6 cm short of the base cup and lowered there. With
+    # probability SM_DART_PLACE_PROB per env, phase 4 first goes to a point 4-8 cm short of the target (along the
+    # carry direction) at a lower height (hand _PLACE_DART_Z above the base cup, moved cup ~2-5 cm above its rim),
+    # holds there, then slides over the target at that height; the phase-4 gate keeps it until the cups line up.
+    _start_xy: torch.Tensor | None = None
+    _place_dart: torch.Tensor | None = None
 
     def reset(self) -> None:
         super().reset()
         self._dart_off = None
+        self._start_xy = None
+        self._place_dart = None
 
     def _phase_move_above_target(self, blue_cup_pos_w, num_envs, device):
         target_pos_w, gripper_cmd = super()._phase_move_above_target(blue_cup_pos_w, num_envs, device)
+        if self._start_xy is None or self._start_xy.shape[0] != num_envs:
+            self._start_xy = blue_cup_pos_w[:, :2].clone()  # where the moved cup starts (carry direction for S6)
         prob = float(os.environ.get("SM_DART_PROB", "0"))
         if prob <= 0.0:
             return target_pos_w, gripper_cmd
@@ -589,3 +602,25 @@ class CupStackingInstructStateMachine(CupStackingStateMachine):
             self._dart_off = torch.stack([torch.cos(angle), torch.sin(angle)], dim=-1) * (radius * on).unsqueeze(-1)
         target_pos_w[:, :2] += self._dart_off
         return target_pos_w, gripper_cmd
+
+    def _phase_move_above_pink(self, pink_cup_pos_w, num_envs, device):
+        target_pos_w, gripper_cmd = super()._phase_move_above_pink(pink_cup_pos_w, num_envs, device)
+        prob = float(os.environ.get("SM_DART_PLACE_PROB", "0"))
+        if prob <= 0.0 or self._start_xy is None:
+            return target_pos_w, gripper_cmd
+        if self._place_dart is None or self._place_dart.shape[0] != num_envs:
+            carry = target_pos_w[:, :2] - self._start_xy
+            carry = carry / carry.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+            radius = 0.04 + 0.04 * torch.rand(num_envs, device=device)
+            self._place_dart = (torch.rand(num_envs, device=device) < prob)
+            self._place_short = -carry * radius.unsqueeze(-1)
+        on = self._place_dart
+        low_z = pink_cup_pos_w[:, 2] + _PLACE_DART_Z
+        target_pos_w[:, 2] = torch.where(on, low_z, target_pos_w[:, 2])
+        if self._step_count < _PLACE_DART_STEPS:
+            target_pos_w[:, :2] += self._place_short * on.float().unsqueeze(-1)
+        if os.environ.get("SM_DEBUG") and self._step_count in (0, _PLACE_DART_STEPS - 1, _PLACE_DART_STEPS + 30):
+            print(f"[SM_DEBUG] phase4 step {self._step_count}: place-dart {on.int().tolist()} "
+                  f"short cm {[round(v * 100, 1) for v in self._place_short.norm(dim=-1).tolist()]}", flush=True)
+        return target_pos_w, gripper_cmd
+
