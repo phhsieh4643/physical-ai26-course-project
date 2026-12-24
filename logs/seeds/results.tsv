@@ -97,3 +97,13 @@ stable final80k 2 68
 official final80k 2 96
 stable final80k 3 63
 official final80k 3 95
+official slow80k 42 98
+stable slow80k 42 82
+official slow80k 7 96
+stable slow80k 7 86
+official slow80k 1 97
+stable slow80k 1 80
+official slow80k 2 99
+stable slow80k 2 83
+official slow80k 3 99
+stable slow80k 3 80
