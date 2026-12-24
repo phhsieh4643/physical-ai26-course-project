@@ -19,7 +19,7 @@ PY=${PY:-.venv/bin/python}
 DATASETS=(
   cup_v1 cup_v2 cup_v3 cup_final          # Entry Level: baseline and coverage iterations (report ch. 4)
   cup_abl_NN cup_abl_NW cup_abl_WN cup_abl_WW   # Entry Level: coverage ablation (report 4.3)
-  cup_rel cup_rel2                        # Entry Level: demonstration-policy iterations
+  cup_rel cup_rel2 cup_slow               # Entry Level: demonstration-policy iterations; cup_slow trains the final model
   cup_instruct cup_instruct_dart          # Advanced Level: instructed stacking; cup_instruct_dart trains the best SmolVLA
 )
 # Models: <repo name>=<local pretrained_model folder>
