@@ -132,8 +132,8 @@ def step_curve():
     save(fig, "exp_step_curve.png")
 
 
-def paired_bars(names, labels, title, fname, highlight=None):
-    fig, ax = plt.subplots(figsize=(6.4, 3.4), dpi=200)
+def paired_bars(names, labels, title, fname, highlight=None, width=6.4):
+    fig, ax = plt.subplots(figsize=(width, 3.4), dpi=200)
     w = 0.36
     for i, n in enumerate(names):
         key = n if n in SEED else None
@@ -222,18 +222,20 @@ def loss_e123():
 
 if __name__ == "__main__" and NEW:
     ABL_NAME.update(NN="位置窄、光照窄", NW="位置窄、光照寬", WN="位置寬、光照窄", WW="位置寬、光照寬")
-    T.update(loss_main="(a) 實驗一的三個模型", loss_abl="(b) 實驗二的四個模型（關閉影像資料增強）",
+    T.update(loss_main="(a) 實驗一的四個模型", loss_abl="(b) 實驗二的四個模型（關閉影像資料增強）",
              loss_aug="(c) 影像資料增強的比較（虛線為開啟）")
     paired_bars(["abl_NN", "abl_NW", "abl_WN", "abl_WW"], T["abl"],
                 "實驗二：杯體位置與光照的取樣範圍\n各 250～251 筆、4 萬步；5 組評估種子，平均 ± 樣本標準差",
                 "new_ablation.png")
-    paired_bars(["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50"],
+    paired_bars(["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50", "slow80k"],
                 ["基本示範\n100 步", "基本示範\n50 步", "原地釋放\n100 步", "原地釋放\n50 步",
-                 "杯體對準\n100 步\n（最終提交）", "杯體對準\n50 步"],
-                "實驗一三個模型的兩項成功率（5 組評估種子，平均 ± 樣本標準差）", "new_official_vs_stable.png", highlight=4)
+                 "杯體對準\n100 步", "杯體對準\n50 步", "緩降放置\n100 步\n（最終提交）"],
+                "實驗一四個模型的兩項成功率（5 組評估種子，平均 ± 樣本標準差）", "new_official_vs_stable.png",
+                highlight=6, width=7.4)
     loss_curves("new_loss.png", [("final", BLUE, "基本示範模型（訓練至 12 萬步）"),
                                  ("rel", AQUA, "原地釋放模型"),
-                                 ("act_cup_rel2", ORANGE, "杯體對準模型（最終提交）")])
+                                 ("act_cup_rel2", ORANGE, "杯體對準模型"),
+                                 ("slow", YELLOW, "緩降放置模型（最終提交）")])
 elif __name__ == "__main__":
     step_curve()
     paired_bars(["abl_NN", "abl_NW", "abl_WN", "abl_WW"], T["abl"], T["abl_title"], "exp_ablation.png")

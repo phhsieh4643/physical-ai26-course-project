@@ -75,7 +75,7 @@ def step_data():
 def step_curve():
     off, stab = step_data()
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), dpi=200, sharey=True)
-    names = {"final": ("基本示範模型", BLUE), "rel2": ("杯體對準模型（最終提交）", ORANGE)}
+    names = {"final": ("基本示範模型", BLUE), "rel2": ("杯體對準模型", ORANGE)}
     for ax, data, title in [(axes[0], off, "(a) 官方任務成功率"), (axes[1], stab, "(b) 第 14 秒堆疊成功率")]:
         for key, (label, color) in names.items():
             xs = sorted(data[key]); ys = [data[key][x] for x in xs]

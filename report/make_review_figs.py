@@ -168,33 +168,33 @@ def loss_vs_success():
 
 
 # ---------------------------------------------------------------- 5. 雙指標權衡散點圖
-TRADE_NAMES = ["完整補強模型（基準示範策略）", "釋放策略模型", "杯體對準模型"]
+TRADE_NAMES = ["完整補強模型（基準示範策略）", "釋放策略模型", "杯體對準模型", "緩降放置模型"]
 
 
 def tradeoff_scatter(fname="tradeoff_scatter.png"):
     cfg = [("final60k", "100 步", BLUE, "o"), ("final60k_h50", "50 步", BLUE, "^"),
            ("rel80k", "100 步", AQUA, "o"), ("rel80k_h50", "50 步", AQUA, "^"),
-           ("rel2_80k", "100 步（最終提交）", ORANGE, "o"), ("rel2_80k_h50", "50 步", ORANGE, "^")]
+           ("rel2_80k", "100 步", ORANGE, "o"), ("rel2_80k_h50", "50 步", ORANGE, "^")]
     off = {"final60k": (8, -14), "final60k_h50": (-34, 8), "rel80k": (-36, -14), "rel80k_h50": (8, -14),
-           "rel2_80k": None, "rel2_80k_h50": (-38, -18)}
+           "rel2_80k": (-14, -18), "rel2_80k_h50": (-38, -18)}
+    if "slow80k" in SEED:
+        cfg.append(("slow80k", "100 步（最終提交）", YELLOW, "o")); off["slow80k"] = (-96, 6)
     fig, ax = plt.subplots(figsize=(8.2, 4.0), dpi=200)
     for k, name, c, mk in cfg:
         (x, xe), (y, ye) = m(k, "official"), m(k, "stable")
         ax.errorbar(x, y, xerr=xe, yerr=ye, color=c, marker=mk, ms=8, mec="white", mew=1.2,
                     elinewidth=0.9, capsize=2.5, ls="none", zorder=3)
-        if off[k] is None:
-            ax.annotate(name, (x, y), xytext=(101.3, 71), ha="right", fontsize=7.5, color=INK,
-                        arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7, shrinkB=5))
-        else:
-            ax.annotate(name, (x, y), textcoords="offset points", xytext=off[k], fontsize=7.5, color=INK)
-    front = sorted([m(k, "official")[0], m(k, "stable")[0]] for k in ("final60k_h50", "rel2_80k_h50", "rel2_80k"))
+        ax.annotate(name, (x, y), textcoords="offset points", xytext=off[k], fontsize=7.5, color=INK)
+    pts = [(m(k, "official")[0], m(k, "stable")[0]) for k, *_ in cfg]
+    front = sorted(p for p in pts if not any(q != p and q[0] >= p[0] and q[1] >= p[1] for q in pts))
     ax.plot([p[0] for p in front], [p[1] for p in front], color=INK2, lw=1, ls="--", zorder=1)
-    ax.set_xlim(90, 101.5); ax.set_ylim(30, 75)
+    ax.set_xlim(90, 101.5); ax.set_ylim(30, 90)
     ax.set_xlabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2); ax.set_ylabel(STACK + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="s", ls="", color=BLUE, label=TRADE_NAMES[0], ms=7),
                        Line2D([0], [0], marker="s", ls="", color=AQUA, label=TRADE_NAMES[1], ms=7),
                        Line2D([0], [0], marker="s", ls="", color=ORANGE, label=TRADE_NAMES[2], ms=7),
+                       Line2D([0], [0], marker="s", ls="", color=YELLOW, label=TRADE_NAMES[3], ms=7),
                        Line2D([0], [0], marker="o", ls="", color=INK2, label="每 100 步重新預測", ms=6),
                        Line2D([0], [0], marker="^", ls="", color=INK2, label="每 50 步重新預測", ms=6),
                        Line2D([0], [0], color=INK2, ls="--", lw=1, label="Pareto 前緣（依平均值）")],
@@ -231,14 +231,16 @@ def loss_vs_success_new():
            ("位置寬、光照寬", 0.039, SEED["abl_WW"]["official"]["per_seed"]["42"], AQUA, (-70, -30)),
            ("基本示範模型（12 萬步）", 0.035, 94, ORANGE, (8, -16)),
            ("原地釋放模型（8 萬步）", 0.039, 95, ORANGE, (8, 2)),
-           ("杯體對準模型（8 萬步）", 0.038, 100, ORANGE, (-150, 4))]
+           ("杯體對準模型（8 萬步）", 0.038, 100, ORANGE, (-150, 4)),
+           ("緩降放置模型（8 萬步）", 0.034, 98, ORANGE, (8, -4))]
+    XLIM_NEW = (0.0325, 0.0415)
     fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=200)
     for name, x, y, c, o in pts:
         ax.scatter(x, y, s=52 if c == ORANGE else 40, color=c, marker="s" if c == ORANGE else "o", edgecolor="white",
                    lw=1.2, zorder=3 if c == ORANGE else 4)
         lead = dict(arrowstyle="-", color=INK2, lw=0.6) if name == "位置寬、光照寬" else None
         ax.annotate(name, (x, y), textcoords="offset points", xytext=o, fontsize=7.5, color=INK, arrowprops=lead)
-    ax.set_xlim(0.0335, 0.0415); ax.set_ylim(-5, 108)
+    ax.set_xlim(*XLIM_NEW); ax.set_ylim(-5, 108)
     ax.set_xlabel("最終訓練損失（最後 200 個訓練步的平均）", fontsize=8.5, color=INK2); ax.set_ylabel(OFFICIAL + "（%）", fontsize=8.5, color=INK2)
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([0], [0], marker="o", ls="", color=AQUA, label="實驗二的模型（4 萬步，關閉影像增強）", ms=6),
@@ -408,43 +410,53 @@ def env_overview():
 
 # ---------------------------------------------------------------- 11. 最終提交模型第 14 秒的結果分類
 def final_breakdown():
+    """第 14 秒的結果分類：緩降放置模型（最終提交）與杯體對準模型，各 5 組評估種子共 500 回合。"""
     def good(r):
         return math.hypot(r[1], r[2]) <= 0.02 and 0.08 <= r[3] <= 0.10
-    dirs = ["report/rollout_frames/stable_rel2_80k_s42", "report/rollout_frames/stable_rel2_80k_s7"] + \
-        [f"report/rollout_frames/seeds/stable_rel2_80k_s{k}" for k in (1, 2, 3)]
-    c = dict(ok=0, low=0, other=0, never=0)
-    for d in dirs:
-        for e in sorted(glob.glob(d + "/ep*")):
-            L = [list(map(float, l.split())) for l in open(e + "/rel.txt")]
-            if good(L[-1]):
-                c["ok"] += 1
-            elif any(good(r) for r in L):
-                c["low" if L[-1][3] < 0.03 else "other"] += 1
-            else:
-                c["never"] += 1
-    n = sum(c.values())
-    parts = [("第 14 秒仍符合成功條件", c["ok"], BLUE),
-             ("曾符合條件，但第 14 秒時\n兩杯高度差小於 3 cm", c["low"], ORANGE),
-             ("曾符合條件，但第 14 秒時\n位於其他位置", c["other"], YELLOW),
-             ("取樣紀錄中\n未曾觀察到符合條件", c["never"], "#9aa4ae")]
-    fig, ax = plt.subplots(figsize=(8, 3.2), dpi=200)
-    for i, (name, v, col) in enumerate(parts):
-        ax.barh(i, v, color=col, height=0.6)
-        ax.text(v + 4, i, f"{v} 回合（{100 * v / n:.1f}%）", va="center", fontsize=9.5, color=INK)
+
+    def count(dirs):
+        c = dict(ok=0, low=0, other=0, never=0)
+        for d in dirs:
+            for e in sorted(glob.glob(d + "/ep*")):
+                L = [list(map(float, l.split())) for l in open(e + "/rel.txt")]
+                if good(L[-1]):
+                    c["ok"] += 1
+                elif any(good(r) for r in L):
+                    c["low" if L[-1][3] < 0.03 else "other"] += 1
+                else:
+                    c["never"] += 1
+        return c
+    rel2 = count(["report/rollout_frames/stable_rel2_80k_s42", "report/rollout_frames/stable_rel2_80k_s7"] +
+                 [f"report/rollout_frames/seeds/stable_rel2_80k_s{k}" for k in (1, 2, 3)])
+    slow = count([f"report/rollout_frames/seeds/stable_slow80k_s{k}" for k in (42, 7, 1, 2, 3)])
+    keys = [("ok", "第 14 秒仍符合成功條件"), ("low", "曾符合條件，但第 14 秒時\n兩杯高度差小於 3 cm"),
+            ("other", "曾符合條件，但第 14 秒時\n位於其他位置"), ("never", "取樣紀錄中\n未曾觀察到符合條件")]
+    models = [("緩降放置模型（最終提交）", slow, YELLOW), ("杯體對準模型", rel2, ORANGE)]
+    fig, ax = plt.subplots(figsize=(8, 3.8), dpi=200)
+    h = 0.36
+    for j, (name, c, col) in enumerate(models):
+        n = sum(c.values())
+        for i, (k, _) in enumerate(keys):
+            y = i + (j - 0.5) * (h + 0.04)
+            ax.barh(y, c[k], color=col, height=h, label=name if i == 0 else None)
+            ax.text(c[k] + 4, y, f"{c[k]}（{100 * c[k] / n:.1f}%）", va="center", fontsize=8.5, color=INK)
     style(ax, grid="x")
-    ax.set_yticks(range(len(parts))); ax.set_yticklabels([p[0] for p in parts], fontsize=9.5, color=INK)
-    ax.invert_yaxis(); ax.set_xlim(0, 380)
+    ax.set_yticks(range(len(keys))); ax.set_yticklabels([k[1] for k in keys], fontsize=9.5, color=INK)
+    ax.invert_yaxis(); ax.set_xlim(0, 480)
     ax.set_xlabel("回合數", fontsize=9, color=INK2)
-    ax.set_title(f"最終提交模型第 14 秒的評估結果（5 組評估種子，共 {n} 回合）", fontsize=10, color=INK, loc="left")
+    ax.set_title("第 14 秒的評估結果（8 萬步、每 100 步重新預測；各 5 組評估種子，共 500 回合）",
+                 fontsize=10, color=INK, loc="left")
+    ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     ax.tick_params(axis="y", length=0)
     save(fig, "final_breakdown.png")
-    print(c)
+    print("slow", slow, "rel2", rel2)
 
 
 if __name__ == "__main__" and "--new" in sys.argv:  # new README (2026-12-23): no dataset codes
     RELEASE_TITLE = "原地釋放模型"
     release_scatter("new_release_scatter.png")
-    TRADE_NAMES[:] = ["基本示範模型", "原地釋放模型", "杯體對準模型"]
+    TRADE_NAMES[:] = ["基本示範模型", "原地釋放模型", "杯體對準模型", "緩降放置模型"]
+    final_breakdown()
     tradeoff_scatter("new_tradeoff_scatter.png")
     loss_vs_success_new()
     aug_split("new_aug.png", [("位置寬、光照窄", "abl_WN", "abl_WN_aug"), ("位置寬、光照寬", "abl_WW", "abl_WW_aug")])

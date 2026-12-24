@@ -19,12 +19,13 @@ PY=${PY:-.venv/bin/python}
 DATASETS=(
   cup_v1 cup_v2 cup_v3 cup_final          # Entry Level: baseline and coverage iterations (report ch. 4)
   cup_abl_NN cup_abl_NW cup_abl_WN cup_abl_WW   # Entry Level: coverage ablation (report 4.3)
-  cup_rel cup_rel2                        # Entry Level: demonstration-policy iterations; cup_rel2 trains the final model
+  cup_rel cup_rel2                        # Entry Level: demonstration-policy iterations
   cup_instruct cup_instruct_dart          # Advanced Level: instructed stacking; cup_instruct_dart trains the best SmolVLA
 )
 # Models: <repo name>=<local pretrained_model folder>
 MODELS=(
-  "act_cup_rel2=outputs/train/act_cup_rel2/checkpoints/080000/pretrained_model"              # Entry Level final model
+  "act_cup_slow=outputs/train/act_cup_slow/checkpoints/080000/pretrained_model"              # Entry Level final model (slow-place demos)
+  "act_cup_rel2=outputs/train/act_cup_rel2/checkpoints/080000/pretrained_model"              # Entry Level: previous final model
   "smolvla_cup_instruct_dart=outputs/train/smolvla_S4_dart/checkpoints/030000/pretrained_model"  # Advanced Level best model
 )
 

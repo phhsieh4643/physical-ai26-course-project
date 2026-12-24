@@ -7,7 +7,7 @@ import json
 import statistics as st
 from collections import defaultdict
 
-ORDER = ["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50",
+ORDER = ["final60k", "final60k_h50", "rel80k", "rel80k_h50", "rel2_80k", "rel2_80k_h50", "slow80k",
          "abl_NN", "abl_NW", "abl_WN", "abl_WW", "abl_WN_aug", "abl_WW_aug"]
 vals = defaultdict(dict)  # (test, name) -> {seed: value}
 for f in ("logs/seeds/known.tsv", "logs/seeds/results.tsv"):

@@ -10,3 +10,4 @@ OAO4643/cup_abl_NW	dataset	282105a88ef95ca48d481c84df0645adfddd6418	datasets/OAO
 OAO4643/cup_abl_WN	dataset	5a056d02b14bca7d8d02291f868cd295b3a90bb2	datasets/OAO4643/cup_abl_WN
 OAO4643/cup_abl_WW	dataset	0ca09330797cf6a91efe8dbadec168fb0ae8b5ea	datasets/OAO4643/cup_abl_WW
 OAO4643/act_cup_rel2	model	0af34dfc6cde6a30f8a199a05bc3f137d7a76bbd	outputs/train/act_cup_rel2/checkpoints/080000/pretrained_model
+OAO4643/act_cup_slow	model	52f593c399e3f736d91d7d00521e348872cbf5c7	outputs/train/act_cup_slow/checkpoints/080000/pretrained_model

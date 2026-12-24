@@ -52,34 +52,37 @@ def arrow(ax, x0, y0, x1, y1, label=None, side="right"):
 
 
 def overview():
-    fig, ax = plt.subplots(figsize=(13.2, 7.2), dpi=170)
-    ax.set_xlim(0, 13.2); ax.set_ylim(0, 7.2); ax.axis("off")
+    D = 1.5  # room for the fifth dataset (slow placement) at the bottom of group 1
+    fig, ax = plt.subplots(figsize=(13.2, 7.2 + D), dpi=170)
+    ax.set_xlim(0, 13.2); ax.set_ylim(0, 7.2 + D); ax.axis("off")
     # ---- group 1
-    ax.text(0.2, 6.95, "實驗一：示範策略比較", fontsize=13, weight="bold", color=INK)
-    ax.text(0.2, 6.6, "固定：寬取樣範圍、約 1,200 筆　　改變：示範策略", fontsize=9.5, color=INK2)
+    ax.text(0.2, 6.95 + D, "實驗一：示範策略比較", fontsize=13, weight="bold", color=INK)
+    ax.text(0.2, 6.6 + D, "固定：寬取樣範圍、約 1,200 筆　　改變：示範策略", fontsize=9.5, color=INK2)
     w, h, x = 4.2, 0.95, 0.6
-    ys = [5.35, 3.85, 2.35, 0.85]
+    ys = [5.35 + D, 3.85 + D, 2.35 + D, 0.85 + D, 0.85]
     box(ax, x, ys[0], w, h, ["起點：課程預設範圍 151 筆", "窄取樣範圍、原始示範程式 → 官方任務成功率 2%"],
         ls="--", face="#f6f6f6")
     box(ax, x, ys[1], w, h, ["基本示範資料集（cup_final）", "1,189 筆｜寬取樣範圍＋位置對準"])
     box(ax, x, ys[2], w, h, ["原地釋放資料集（cup_rel）", "1,202 筆｜＋夾爪在原地打開後才抬升"])
-    box(ax, x, ys[3], w, h, ["杯體對準資料集（cup_rel2）", "1,204 筆｜＋以藍杯中心對準粉杯中心｜最終提交"],
+    box(ax, x, ys[3], w, h, ["杯體對準資料集（cup_rel2）", "1,204 筆｜＋以藍杯中心對準粉杯中心"])
+    box(ax, x, ys[4], w, h, ["緩降放置資料集（cup_slow）", "1,207 筆｜＋緩慢放下，坐穩後才打開夾爪｜最終提交"],
         edge=BLUE_CUP, lw=2.0)
     labels = ["評估條件多不在訓練範圍內\n→ 擴大取樣範圍", "釋放時手臂仍在側移，把藍杯推偏\n→ 改為原地釋放",
-              "藍杯在夾爪中偏移，放下時仍有偏差\n→ 改為對準藍杯中心"]
+              "藍杯在夾爪中偏移，放下時仍有偏差\n→ 改為對準藍杯中心",
+              "對準改善，但放下後隨即滑落、傾倒\n→ 改為緩慢放下，坐穩後才打開夾爪"]
     for i, lab in enumerate(labels):
         arrow(ax, x + w / 2, ys[i], x + w / 2, ys[i + 1] + h, lab)
     # ---- group 2
     gx = 7.6
-    ax.text(gx - 0.4, 6.95, "實驗二：資料分布比較（2 × 2 消融）", fontsize=13, weight="bold", color=INK)
-    ax.text(gx - 0.4, 6.6, "固定：杯體對準示範、約 250 筆　　改變：杯體位置與光照的取樣範圍", fontsize=9.5, color=INK2)
-    ax.text(gx - 0.4, 6.2, "動機：從 151 筆到基本示範資料集，取樣範圍、示範程式與筆數同時改變，\n"
+    ax.text(gx - 0.4, 6.95 + D, "實驗二：資料分布比較（2 × 2 消融）", fontsize=13, weight="bold", color=INK)
+    ax.text(gx - 0.4, 6.6 + D, "固定：杯體對準示範、約 250 筆　　改變：杯體位置與光照的取樣範圍", fontsize=9.5, color=INK2)
+    ax.text(gx - 0.4, 6.2 + D, "動機：從 151 筆到基本示範資料集，取樣範圍、示範程式與筆數同時改變，\n"
             "無法判斷杯體位置與光照兩項取樣範圍各自的影響。", fontsize=9.5, color=INK2, va="top", linespacing=1.6)
     cw, ch = 2.3, 1.2
     cx = [gx + 0.7, gx + 0.7 + cw + 0.2]
-    cy = [3.75, 2.35]
-    ax.text(cx[0] + cw / 2, 5.1, "光照窄", ha="center", fontsize=11, weight="bold", color=INK)
-    ax.text(cx[1] + cw / 2, 5.1, "光照寬", ha="center", fontsize=11, weight="bold", color=INK)
+    cy = [3.75 + D, 2.35 + D]
+    ax.text(cx[0] + cw / 2, 5.1 + D, "光照窄", ha="center", fontsize=11, weight="bold", color=INK)
+    ax.text(cx[1] + cw / 2, 5.1 + D, "光照寬", ha="center", fontsize=11, weight="bold", color=INK)
     ax.text(gx + 0.5, cy[0] + ch / 2, "位置窄", ha="right", va="center", fontsize=11, weight="bold", color=INK)
     ax.text(gx + 0.5, cy[1] + ch / 2, "位置寬", ha="right", va="center", fontsize=11, weight="bold", color=INK)
     cells = [[("位置窄、光照窄", "cup_abl_NN｜250 筆", "對照組"), ("位置窄、光照寬", "cup_abl_NW｜251 筆", "只擴大光照")],
@@ -216,11 +219,12 @@ if __name__ == "__main__" and not {"--all7", "--start"} & set(__import__("sys").
     release_strip()
 
 
-# All seven datasets in the original figure style (user request 2026-12-22: compare them in one figure).
+# All eight datasets (cup_slow added 2026-12-24) in the original figure style (user request 2026-12-22: compare them in one figure).
 ALL7 = [("基本示範\n資料集", "cup_final"), ("原地釋放\n資料集", "cup_rel"), ("杯體對準\n資料集", "cup_rel2"),
+        ("緩降放置\n資料集", "cup_slow"),
         ("位置窄、\n光照窄", "cup_abl_NN"), ("位置窄、\n光照寬", "cup_abl_NW"),
         ("位置寬、\n光照窄", "cup_abl_WN"), ("位置寬、\n光照寬", "cup_abl_WW")]
-GROUPS = [(0, "實驗一：示範策略比較"), (3, "實驗二：資料分布比較")]
+GROUPS = [(0, "實驗一：示範策略比較"), (4, "實驗二：資料分布比較")]
 
 
 def all_seven():
