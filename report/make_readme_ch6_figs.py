@@ -9,11 +9,11 @@ Writes report/figures/zh/ch6_*.png:
   ch6_coverage.png      coverage heat maps of the same datasets (Chapter-2 style)
   ch6_distance.png      start distance between the cups per instruction direction: training data vs evaluation
   ch6_direction.png     official-style success per instruction direction (seeds 42 + 7)
-  ch6_loss.png          SmolVLA training loss (long-distance model S5 continues from the recovery-demo model S4 at 30k steps)
+  ch6_loss.png          SmolVLA training loss (S5 and S6 continue from the recovery-demo model S4 at 30k steps)
   ch6_grasp.png         baseline model (S0): hand-cup offset at the first gripper close vs whether the cup was lifted (20 episodes)
-  ch6_modes.png         14 s stacking eval outcome of ACT, baseline (S0), recovery-demo model (S4) (seed 42, 100 episodes, per direction)
+  ch6_modes.png         14 s stacking eval outcome of ACT, baseline (S0), S4, S5, S6 (seed 42, 100 episodes, per direction)
   ch6_steps.png         training steps and action-execution steps (seed 42)
-  ch6_dist_success.png  recovery-demo model (S4) vs long-distance model (S5): success per direction and start-distance bin (seeds 42 + 7)
+  ch6_dist_success.png  S4 vs S5 vs S6: success per direction and start-distance bin (seeds 42 + 7)
 Results are read from the rollout logs (logs/rollout_instruct_<name>_s<seed>.log -> jsonl), the watch captures
 in report/rollout_frames/instruct/ and report/data/s0_grasp_offsets.tsv.
 """
@@ -33,11 +33,14 @@ import make_review_figs as vf    # noqa: E402
 BLUE, ORANGE, AQUA, YELLOW, INK, INK2, GRID = vf.BLUE, vf.ORANGE, vf.AQUA, vf.YELLOW, vf.INK, vf.INK2, vf.GRID
 GRAY, DARK = "#b9b9b9", "#4a4a4a"
 DIRS = [("blue_on_pink", "藍疊粉", BLUE), ("pink_on_blue", "粉疊藍", ORANGE)]
-MODELS = [("act", "ACT 對照模型\n（不讀指令）"), ("smol", "SmolVLA\n基準模型"), ("S4_30k", "SmolVLA\n修正示範模型"), ("S5_10k", "SmolVLA\n長距離補充模型")]
+MODELS = [("act", "ACT 對照模型\n（不讀指令）"), ("smol", "SmolVLA\n基準模型"), ("S4_30k", "SmolVLA\n修正示範模型"), ("S5_10k", "SmolVLA\n長距離補充模型"),
+          ("S6_20k", "SmolVLA\n搬運修正模型")]
 WATCH = {"act": ("act_s42", "watch_instruct_act_s42"), "smol": ("smol_s42", "watch_instruct_smol_s42"),
          "S4": ("S4_30k_watch_s42", "watch_instruct_S4_30k_watch_s42"),
-         "S5": ("S5_10k_watch_s42", "watch_instruct_S5_10k_watch_s42")}
-ADV = [("指令\n資料集", "cup_instruct"), ("指令修正\n資料集", "cup_instruct_dart"), ("長距離補充\n資料集", "cup_instruct_s5")]
+         "S5": ("S5_10k_watch_s42", "watch_instruct_S5_10k_watch_s42"),
+         "S6": ("S6_20k_watch_s42", "watch_instruct_S6_20k_watch_s42")}
+ADV = [("指令\n資料集", "cup_instruct"), ("指令修正\n資料集", "cup_instruct_dart"), ("長距離補充\n資料集", "cup_instruct_s5"),
+       ("搬運修正\n資料集", "cup_instruct_s6")]
 CAP = Path("report/rollout_frames/instruct")
 
 
@@ -105,7 +108,8 @@ def distance_fig():
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.3), dpi=200, sharey=True)
     for ax, (d, lab, col) in zip(axes, DIRS):
         for name, label, style in [("cup_instruct_dart", "指令修正資料集（修正示範模型的訓練資料）", "-"),
-                                   ("cup_instruct_s5", "長距離補充資料集", "--")]:
+                                   ("cup_instruct_s5", "長距離補充資料集", "--"),
+                                   ("cup_instruct_s6", "搬運修正資料集", "-.")]:
             x = np.array(st[name]["distance"][d])
             ax.hist(x, bins=bins, density=True, histtype="step", lw=1.6, ls=style, color=col, label=f"{label}，{len(x)} 筆")
         x = np.array([distance(e) for e in ev if direction(e["instruction"]) == d])
@@ -124,7 +128,7 @@ def distance_fig():
 
 # ---------------------------------------------------------------- results
 def direction_fig():
-    fig, ax = plt.subplots(figsize=(6.6, 3.3), dpi=200)
+    fig, ax = plt.subplots(figsize=(7.6, 3.3), dpi=200)
     w = 0.36
     for i, (key, _) in enumerate(MODELS):
         eps = official(key)
@@ -155,7 +159,8 @@ def loss():
     for f, label, color, off in [("train_smolvla_instruct", "基準模型：指令資料集", BLUE, 0),
                                  ("train_smolvla_S1_aug", "基準模型＋影像資料增強：指令資料集", YELLOW, 0),
                                  ("train_smolvla_S4_dart", "修正示範模型：指令修正資料集", ORANGE, 0),
-                                 ("train_smolvla_S5", "長距離補充模型：自修正示範模型 3 萬步接續（長距離補充資料集）", AQUA, 30000)]:
+                                 ("train_smolvla_S5", "長距離補充模型：自修正示範模型 3 萬步接續（長距離補充資料集）", AQUA, 30000),
+                                 ("train_smolvla_S6", "搬運修正模型：自修正示範模型 3 萬步接續（搬運修正資料集）", DARK, 30000)]:
         s, l = parse_loss(f"logs/{f}.log", off)
         ax.plot(s, l, color=color, lw=1.6, label=label, solid_capstyle="round")
     ax.set_yscale("log")
@@ -212,8 +217,8 @@ def watch_modes(cap, log):
 
 def modes():
     res = {k: watch_modes(CAP / c, jsonl_of(f"logs/{l}.log")) for k, (c, l) in WATCH.items()}
-    labels = [("act", "ACT 對照模型"), ("smol", "基準模型"), ("S4", "修正示範模型"), ("S5", "長距離補充模型")]
-    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=200)
+    labels = [("act", "ACT 對照模型"), ("smol", "基準模型"), ("S4", "修正示範模型"), ("S5", "長距離補充模型"), ("S6", "搬運修正模型")]
+    fig, ax = plt.subplots(figsize=(8.2, 5.0), dpi=200)
     y = 0; ticks = []
     for key, name in labels:
         for d, dl, _ in DIRS:
@@ -266,24 +271,25 @@ def steps():
 
 def dist_success():
     edges = [11, 17, 21, 25, 45]
-    fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.2), dpi=200, sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.4), dpi=200, sharey=True)
     for ax, (d, dl, _) in zip(axes, DIRS):
-        for j, (name, lab, col) in enumerate([("S4_30k", "修正示範模型", BLUE), ("S5_10k", "長距離補充模型", ORANGE)]):
+        for j, (name, lab, col) in enumerate([("S4_30k", "修正示範模型", BLUE), ("S5_10k", "長距離補充模型", ORANGE),
+                                              ("S6_20k", "搬運修正模型", AQUA)]):
             eps = [e for e in official(name) if direction(e["instruction"]) == d]
             for b in range(len(edges) - 1):
                 sel = [e for e in eps if edges[b] <= distance(e) < edges[b + 1]]
                 v = 100 * sum(e["status"] == "succeeded" for e in sel) / len(sel)
-                x = b + (j - 0.5) * 0.38
-                ax.bar(x, v, 0.36, color=col, label=lab if b == 0 else None, zorder=2)
+                x = b + (j - 1) * 0.28
+                ax.bar(x, v, 0.26, color=col, label=lab if b == 0 else None, zorder=2)
                 ax.annotate(f"{sum(e['status'] == 'succeeded' for e in sel)}/{len(sel)}", (x, v), textcoords="offset points",
-                            xytext=(0, 3), ha="center", fontsize=6.8, color=INK)
+                            xytext=(0, 3), ha="center", fontsize=5.6, color=INK)
         ax.set_xticks(range(len(edges) - 1))
         ax.set_xticklabels([f"{edges[i]}～{edges[i + 1]}" if i < len(edges) - 2 else f"≥ {edges[i]}" for i in range(len(edges) - 1)], fontsize=8)
         ax.set_xlabel("兩杯起始距離（cm）", fontsize=8.5, color=INK2)
         ax.set_ylim(0, 118)
         ax.set_title(f"({'ab'[[x[0] for x in DIRS].index(d)]}) {dl}", fontsize=9.5, color=INK, loc="left")
         if d == "pink_on_blue":
-            ax.legend(frameon=False, fontsize=7.5, loc="upper right", ncol=2, bbox_to_anchor=(1, 1.13))
+            ax.legend(frameon=False, fontsize=7.5, loc="upper right", ncol=3, bbox_to_anchor=(1, 1.13))
         vf.style(ax)
     axes[0].set_ylabel("官方式任務成功率（%）", fontsize=8.5, color=INK2)
     vf.save(fig, "ch6_dist_success.png")
@@ -302,12 +308,12 @@ def overview():
     data = [(["指令資料集（cup_instruct）", "672 筆｜依指令決定方向的示範（理想路徑）"], {}),
             (["指令修正資料集（cup_instruct_dart）", "1,136 筆｜＋464 筆修正示範（夾取前擾動）"], {"edge": blue, "lw": 2.0}),
             (["長距離補充資料集（cup_instruct_s5）", "1,286 筆｜刪除 38 筆錯誤示範＋188 筆長距離粉疊藍修正示範"], {}),
-            (["搬運修正資料集（cup_instruct_s6，進行中）", "＋長距離粉疊藍的搬運階段修正示範"], {"ls": "--", "face": "#f6f6f6"})]
+            (["搬運修正資料集（cup_instruct_s6）", "1,461 筆｜＋175 筆長距離粉疊藍修正示範（含搬運階段修正）"], {})]
     models = [(["SmolVLA 基準模型（S0）", "官方式 25%／25%｜第 14 秒堆疊 16%／18%",
                 "同資料集：＋影像增強（S1）約 11%；ACT 對照模型 3%／6%"], {}),
-              (["SmolVLA 修正示範模型（S4）｜最終模型", "官方式 84%／89%｜第 14 秒堆疊 60%／評估中"], {"edge": blue, "lw": 2.0}),
-              (["SmolVLA 長距離補充模型（S5）", "官方式 84%／89%｜第 14 秒堆疊 評估中／—"], {}),
-              (["SmolVLA 搬運修正模型（S6）", "進行中"], {"ls": "--", "face": "#f6f6f6"})]
+              (["SmolVLA 修正示範模型（S4）｜最終模型", "官方式 84%／89%｜第 14 秒堆疊 60%／61%"], {"edge": blue, "lw": 2.0}),
+              (["SmolVLA 長距離補充模型（S5）", "官方式 84%／89%｜第 14 秒堆疊 68%／—"], {}),
+              (["SmolVLA 搬運修正模型（S6）", "官方式 84%／90%｜第 14 秒堆疊 63%／63%"], {})]
     train = ["自預訓練權重", "自預訓練權重", "自 S4 的權重", "自 S4 的權重"]
     for y, (dl, dk), (ml, mk), t in zip(ys, data, models, train):
         c2box(ax, xl, y, wl, h, dl, **dk)

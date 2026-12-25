@@ -14,7 +14,8 @@ import pandas as pd
 from distribution_tables import first_frames
 
 DATASETS = [("指令資料集", "cup_instruct"), ("指令修正資料集", "cup_instruct_dart"),
-            ("長距離粉疊藍修正示範", "cup_dart_farpink"), ("S5 資料集", "cup_instruct_s5")]
+            ("長距離粉疊藍修正示範", "cup_dart_farpink"), ("S5 資料集", "cup_instruct_s5"),
+            ("搬運修正示範", "cup_dart_farpink2"), ("搬運修正資料集", "cup_instruct_s6")]
 
 
 def direction(task):

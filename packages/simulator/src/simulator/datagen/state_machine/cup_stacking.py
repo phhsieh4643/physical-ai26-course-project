@@ -579,8 +579,10 @@ class CupStackingInstructStateMachine(CupStackingStateMachine):
     # Transport-phase recovery demos (SM_DART_PLACE_PROB, off by default; S6). S4's remaining failures were mostly
     # pink-on-blue with the cups far apart: the hand stopped ~6 cm short of the base cup and lowered there. With
     # probability SM_DART_PLACE_PROB per env, phase 4 first goes to a point 4-8 cm short of the target (along the
-    # carry direction) at a lower height (hand _PLACE_DART_Z above the base cup, moved cup ~2-5 cm above its rim),
-    # holds there, then slides over the target at that height; the phase-4 gate keeps it until the cups line up.
+    # carry direction) with the hand _PLACE_DART_Z above the base cup, holds there, then slides over the target at
+    # that height; the phase-4 gate keeps it until the cups line up. A lower point (0.21, moved cup ~2-5 cm above the
+    # rim) was planned but hit the base cup, so S6 used 0.25, the normal transport height: the short point is only
+    # horizontal, not low like S4's failures.
     _start_xy: torch.Tensor | None = None
     _place_dart: torch.Tensor | None = None
 
