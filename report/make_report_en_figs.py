@@ -236,15 +236,10 @@ def fig10():
             for i, (x, y) in enumerate(zip(xs, ys)):
                 above = y >= other.get(x, -1) or y < 8
                 xt, yt, ha = 0, (4.5 if above else -10), "center"
-                if x == used:                       # keep the label off the dotted line
-                    xt, ha = -4, "right"
-                elif not above and i and ys[i - 1] < y - 20:   # steep rise: the segment would cross a label below
+                if not above and i and ys[i - 1] < y - 20:   # steep rise: the segment would cross a label below
                     xt, yt, ha = 5, -9, "left"
                 ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(xt, yt),
                             ha=ha, fontsize=6.5, color=color)
-        ax.axvline(used, color=INK2, lw=0.8, ls=":")
-        ax.text(used - 1.5 if key == "rel2" else used + 1.5, 2, "checkpoint used in Sec. 4", fontsize=6.5, color=INK2,
-                va="bottom", ha="right" if key == "rel2" else "left")
         ax.set_xlim(5, 125 if key == "final" else 85); ax.set_ylim(0, 112)
         ticks = [20, 40, 60, 80, 100, 120] if key == "final" else [10, 20, 30, 40, 50, 60, 70, 80]
         ax.set_xticks(ticks); ax.set_xticklabels([f"{t}k" for t in ticks])
