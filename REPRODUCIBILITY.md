@@ -14,7 +14,7 @@ is [實驗紀錄.md](實驗紀錄.md).
 | Simulation environment | Isaac Sim 5.1.0, Isaac Lab 2.3.2, LeIsaac (Python environment `.venv-sim`) |
 | Training framework | LeRobot 0.4.4, PyTorch 2.7.0 + CUDA 12.6 (Python environment `.venv`) |
 | Hardware | 1 × NVIDIA RTX 4090 (24 GB) |
-| Datasets | Hugging Face `OAO4643/cup_slow` @ `c38ac9a` (Entry Level); `OAO4643/cup_instruct_dart` (Advanced Level, see the Datasets section) |
+| Datasets | Hugging Face `OAO4643/cup_slow` @ `c38ac9a` (Entry Level); `OAO4643/cup_instruct_dart` @ `a71386e` (Advanced Level) |
 | Dataset splits | No held-out validation split: every collected episode is used for training. Models are compared by closed-loop rollouts in the simulator, whose initial conditions come from the evaluation seed |
 | Data collection | Scripted state machine (`cup_stacking.py`), no teleoperation; commands and collection seeds below |
 | Data verification | Specs in `my_specs/*.ttl`; `scripts/store.py ingest` / `verify` (commands below) |
@@ -22,7 +22,7 @@ is [實驗紀錄.md](實驗紀錄.md).
 | Training seed | 1000 |
 | Evaluation seeds | 42, 7 (development), 1, 2, 3 (test); 100 episodes per seed, `--num_envs 2` |
 | Entry Level checkpoint | `act_cup_slow`, 80k steps, `n_action_steps=100`; Hugging Face `OAO4643/act_cup_slow` @ `52f593c` |
-| Advanced Level checkpoint | `smolvla_S4_dart`, 30k steps, `n_action_steps=50` (see the Checkpoints section) |
+| Advanced Level checkpoint | `smolvla_S4_dart`, 30k steps, `n_action_steps=50`; Hugging Face `OAO4643/smolvla_cup_instruct_dart` @ `f6507af` |
 | Evaluation | `scripts/rollout.py` with the unmodified course evaluation files; 14-s stacking: `report/stable_test/rollout_watch.py` |
 | Setup instructions | [README.md](README.md) (Python environments), [GUIDE.md](GUIDE.md), `scripts/install_sim_host.sh` |
 
@@ -56,8 +56,8 @@ tag on the Hub.
 | `cup_final` | Entry Level, demo-strategy comparison | 1,189 | 774,353 | `OAO4643/cup_final` | `73cf42e177a0e1b5b5a9daa5da27260343f349ed` |
 | `cup_abl_NN` / `NW` / `WN` / `WW` | Entry Level, sampling-range ablation | 250 / 251 / 250 / 251 | — | `OAO4643/cup_abl_<NN\|NW\|WN\|WW>` | `f6cc346` / `282105a` / `5a056d0` / `0ca0933` |
 | `cup_v1` / `cup_v2` / `cup_v3` | Entry Level, early coverage iterations | 151 / 289 / 289 | — | `OAO4643/cup_v1` … `cup_v3` | `1b56f68` / `59fd3e6` / `247fe4b` |
-| `cup_instruct_dart` | **Advanced Level final model** | 1,136 | 844,616 | `OAO4643/cup_instruct_dart` | *not uploaded yet* |
-| `cup_instruct` | Advanced Level baseline (S0) | 672 | 500,034 | `OAO4643/cup_instruct` | *not uploaded yet* |
+| `cup_instruct_dart` | **Advanced Level final model** | 1,136 | 844,616 | `OAO4643/cup_instruct_dart` | `a71386e2979d064d4485fbc6c75a9b5ef5e5025b` |
+| `cup_instruct` | Advanced Level baseline (S0) | 672 | 500,034 | — | not uploaded; rebuild it from batches a–c (Section 3) |
 
 All Hugging Face commit hashes are also kept in [report/hf_commits.tsv](report/hf_commits.tsv).
 
@@ -174,7 +174,7 @@ logged losses are 0.034 (ACT) and 0.003 (SmolVLA).
 | Model | Local path | Inference setting | Hugging Face |
 |---|---|---|---|
 | Entry Level final: ACT, slow-placement demos | `outputs/train/act_cup_slow/checkpoints/080000/pretrained_model` | `n_action_steps=100` | `OAO4643/act_cup_slow` @ `52f593c399e3f736d91d7d00521e348872cbf5c7` |
-| Advanced Level final: SmolVLA, recovery demos (S4) | `outputs/train/smolvla_S4_dart/checkpoints/030000/pretrained_model` | `n_action_steps=50`, 10 flow-matching steps | `OAO4643/smolvla_cup_instruct_dart` (*not uploaded yet*) |
+| Advanced Level final: SmolVLA, recovery demos (S4) | `outputs/train/smolvla_S4_dart/checkpoints/030000/pretrained_model` | `n_action_steps=50`, 10 flow-matching steps | `OAO4643/smolvla_cup_instruct_dart` @ `f6507af43ee5544d3dd1cabbee32d424bc32ad46` |
 
 ## 7. Evaluation
 
