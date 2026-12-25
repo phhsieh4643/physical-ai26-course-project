@@ -35,7 +35,8 @@ GRAY, DARK = "#b9b9b9", "#4a4a4a"
 DIRS = [("blue_on_pink", "藍疊粉", BLUE), ("pink_on_blue", "粉疊藍", ORANGE)]
 MODELS = [("act", "ACT 對照模型\n（不讀指令）"), ("smol", "SmolVLA\n基準模型"), ("S4_30k", "SmolVLA\n修正示範模型"), ("S5_10k", "SmolVLA\n長距離補充模型")]
 WATCH = {"act": ("act_s42", "watch_instruct_act_s42"), "smol": ("smol_s42", "watch_instruct_smol_s42"),
-         "S4": ("S4_30k_watch_s42", "watch_instruct_S4_30k_watch_s42")}
+         "S4": ("S4_30k_watch_s42", "watch_instruct_S4_30k_watch_s42"),
+         "S5": ("S5_10k_watch_s42", "watch_instruct_S5_10k_watch_s42")}
 ADV = [("指令\n資料集", "cup_instruct"), ("指令修正\n資料集", "cup_instruct_dart"), ("長距離補充\n資料集", "cup_instruct_s5")]
 CAP = Path("report/rollout_frames/instruct")
 
@@ -211,8 +212,8 @@ def watch_modes(cap, log):
 
 def modes():
     res = {k: watch_modes(CAP / c, jsonl_of(f"logs/{l}.log")) for k, (c, l) in WATCH.items()}
-    labels = [("act", "ACT 對照模型"), ("smol", "基準模型"), ("S4", "修正示範模型")]
-    fig, ax = plt.subplots(figsize=(8.2, 3.4), dpi=200)
+    labels = [("act", "ACT 對照模型"), ("smol", "基準模型"), ("S4", "修正示範模型"), ("S5", "長距離補充模型")]
+    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=200)
     y = 0; ticks = []
     for key, name in labels:
         for d, dl, _ in DIRS:
@@ -234,7 +235,7 @@ def modes():
     ax.set_title("第 14 秒堆疊評估的結果分類（種子 42，各 100 回合）", fontsize=9.5, color=INK, loc="left")
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in MODES]
     ax.legend(handles, [l for _, l, _ in MODES], frameon=False, fontsize=7.2, ncol=3, loc="upper center",
-              bbox_to_anchor=(0.5, -0.2))
+              bbox_to_anchor=(0.5, -0.16))
     vf.style(ax, grid="x")
     vf.save(fig, "ch6_modes.png")
 
