@@ -58,15 +58,7 @@ Cup Stacking 任務（`HCIS-CupStacking-SingleArm-v0`）要求 Franka Panda 機�
 
 示範由課程提供的 State Machine 及其改良版本產生。示範程式可直接取得杯體位置，依 Fig. 2 的流程操作手臂；模仿學習模型則以影像與關節狀態推斷動作。
 
-```mermaid
-flowchart LR
-    A[Approach] --> B[Grasp]
-    B --> C[Lift]
-    C --> D[Transfer]
-    D --> E[Align and Lower]
-    E --> F[Release]
-    F --> G[Retract]
-```
+![Fig. 2](./figures/en/state_machine_flow.png)
 
 *Fig. 2. State machine workflow for expert demonstration generation.*
 
@@ -329,7 +321,9 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 | `cup_v3` | 289 | 6/16 | 4/16 | 2/9 | 4/100 |
 | `cup_final` | 1,189 | 16/16 | 16/16 | 9/9 | 98/100 |
 
-![起始與擴充資料集的示範分布及評估回合](./figures/zh/ch2_eval_start_vs_basic.png)
+*Note: `cup_v1`–`cup_v3` 的模型訓練 4 萬步且未開啟影像增強；`cup_final` 的模型訓練 6 萬步並開啟影像增強，因此最後一列同時包含訓練設定的差異。*
+
+![起始與擴充資料集的示範分布及評估回合](./figures/en/ch2_eval_start_vs_basic.png)
 
 *Fig. 6. 左為 cup_v1，右為 cup_final。灰點為訓練示範，淺綠底為達標分區，綠點與紅叉分別為成功與失敗的評估回合。*
 
@@ -363,13 +357,13 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 | `cup_abl_WN` | 16/16 | 16/16 | 2/9 | 85.0 ± 2.2 | 25.8 ± 3.8 |
 | `cup_abl_WW` | 16/16 | 16/16 | 9/9 | 91.2 ± 1.8 | 50.6 ± 3.4 |
 
-![各資料集每個分區的示範筆數](./figures/zh/ch2_coverage_all.png)
+![各資料集每個分區的示範筆數](./figures/en/ch2_coverage_all.png)
 
-*Fig. 7. 八個資料集在官方評估範圍內的示範分布。每列代表一個資料集，由左至右依序為藍杯初始位置、粉杯初始位置及光照條件。兩個位置欄各依 x、y 座標劃分為 4 × 4 格，每格涵蓋 5 × 5 cm。光照欄依強度與色溫劃分為 3 × 3 格。格內數字表示有多少筆示範從該格的條件開始。*
+*Fig. 7. 四組分布消融資料集在官方評估範圍內的示範分布。每欄代表一個資料集（`cup_abl_NN`、`NW`、`WN`、`WW`），由上至下依序為藍杯初始位置、粉杯初始位置及光照條件。兩個位置列各依 x、y 座標劃分為 4 × 4 格，每格涵蓋 5 × 5 cm。光照列依強度與色溫劃分為 3 × 3 格。格內數字表示有多少筆示範從該格的條件開始。*
 
-灰格表示 0 筆示範，橘格表示已有示範但筆數不足（位置 1–2 筆，光照 1–4 筆），綠格表示達到驗證門檻（位置至少 3 筆，光照至少 5 筆）。例如，同樣標示「3」的格子，在位置欄為綠色，在光照欄則為橘色。同一欄使用相同色階，綠色越深表示該分區的示範越多。
+灰格表示 0 筆示範，橘格表示已有示範但筆數不足（位置 1–2 筆，光照 1–4 筆），綠格表示達到驗證門檻（位置至少 3 筆，光照至少 5 筆）。例如，同樣標示「3」的格子，在位置列為綠色，在光照列則為橘色。同一列使用相同色階（色階見圖下方），綠色越深表示該分區的示範越多。
 
-以 `cup_abl_WN`（位置寬、光照窄）為例，藍杯與粉杯的位置圖各有 16 個綠格，光照圖只有 2 個綠格。沿同一欄比較 `cup_abl_WW`，可見擴大光照取樣範圍後，光照達標分區從 2/9 增至 9/9。Table XIII 的覆蓋分數即由各圖的綠格數除以總格數得到。
+以 `cup_abl_WN`（位置寬、光照窄）為例，藍杯與粉杯的位置圖各有 16 個綠格，光照圖只有 2 個綠格。沿同一列比較 `cup_abl_WW`，可見擴大光照取樣範圍後，光照達標分區從 2/9 增至 9/9。Table XIII 的覆蓋分數即由各圖的綠格數除以總格數得到。
 
 光照固定為窄範圍時，擴大杯體位置使官方成功率從 6.4% 升至 85.0%。位置範圍擴大後，再擴大光照使第 14 秒堆疊成功率從 25.8% 升至 50.6%。據此，後續收集以寬位置與寬光照為基礎。`cup_final`、`cup_rel`、`cup_rel2` 與最終模型採用的 `cup_slow` 均已達到 16/16、16/16 與 9/9 的覆蓋，後續改善集中於釋放與放置動作。
 
@@ -402,7 +396,7 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 | 官方任務成功率 | x、y 偏差各 ≤ 2 cm | 8–10 cm | 20 秒內首次符合即成功並結束回合 |
 | 第 14 秒堆疊成功率 | 兩杯中心距離 ≤ 2 cm | 8–10 cm | 固定執行 14 秒，每 0.25 秒記錄一次，以最後一筆（13.75 秒）判定 |
 
-![兩種成功條件的判定時間軸](./figures/zh/metric_timeline.png)
+![兩種成功條件的判定時間軸](./figures/en/metric_timeline.png)
 
 *Fig. 8. 同一段堆疊過程中，藍杯經過粉杯正上方時可能已符合官方條件，固定時長評估則能觀察夾爪釋放後的狀態。*
 
@@ -412,7 +406,7 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 
 本節比較不同示範策略、取樣範圍與影像增強設定下的 ACT 訓練損失，並檢查損失相近的模型是否也有相近的任務成功率。
 
-![ACT 各組訓練損失曲線](./figures/zh/new_loss.png)
+![ACT 各組訓練損失曲線](./figures/en/new_loss.png)
 
 *Fig. 9. ACT 訓練損失（L1 ＋ 10 × KL，對數刻度）。三個子圖依序比較示範策略、取樣範圍及影像增強。*
 
@@ -458,9 +452,9 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 
 本節比較兩項設定。訓練階段以種子 42 對不同訓練步數的權重各評估 100 回合（Fig. 10）。推論階段固定權重，將 `n_action_steps` 從 100 改為 50，使重新取得觀測並預測動作的間隔從 1.67 秒縮短至 0.83 秒（Table XVIII）。
 
-![兩個模型各版本權重的評估結果](./figures/zh/ch4_step_curve.png)
+![兩個模型各版本權重的評估結果](./figures/en/ch4_step_curve.png)
 
-*Fig. 10. 同一次訓練中不同步數的權重，在種子 42 的官方與第 14 秒評估結果。*
+*Fig. 10. 同一次訓練中不同步數的權重，在種子 42 的官方與第 14 秒評估結果。左為基本示範模型（`cup_final`），右為杯體對準模型（`cup_rel2`）。*
 
 *Table XVIII. Success rates (%) at two action execution lengths.*
 
@@ -488,9 +482,9 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 | 杯體對準 | 41.0 | 294 | 162 | 44 | 64.5% |
 | 緩降放置 | 15.6 | 411 | 63 | 26 | 86.7% |
 
-![正面相機的堆疊成功與失敗回合](./figures/zh/rollout_stable_vs_topple_front.png)
+![正面相機的堆疊成功與失敗回合](./figures/en/rollout_stable_vs_topple_front.png)
 
-*Fig. 11. 杯體對準模型的兩個回合。上排在夾爪撤離後仍維持堆疊，下排一度對準後傾倒。藍框標示符合堆疊條件的取樣時刻。*
+*Fig. 11. 杯體對準模型的兩個回合。上排在夾爪撤離後仍維持堆疊，下排一度對準後傾倒。各欄依序為放杯前、首次符合條件及最後一筆紀錄（13.75 秒）的狀態。藍框標示符合堆疊條件的取樣時刻。*
 
 杯體對準模型有 162 回合曾堆疊但未維持，其中 125 回合在首次符合條件後的下一筆紀錄（0.25 秒後）即失去堆疊。這使示範改善的重點轉向放杯時的下降速度與釋放高度。改用緩降放置後，曾堆疊但未維持的回合減至 63，維持率從 64.5% 升至 86.7%。
 
@@ -509,19 +503,19 @@ ACT 使用 AdamW 最佳化器進行訓練；SmolVLA 則採用預設的學習率�
 | SmolVLA 修正示範（3 萬步） | 84%／89% | 60%／61% | 103/109 | 70/91 |
 | SmolVLA 長距離補充（接續 1 萬步） | 84%／89% | 68%／未排入 | 106/109 | 67/91 |
 
-![兩種指令下的成功與疊錯方向案例](./figures/zh/ch6_rollout.png)
+![兩種指令下的成功與疊錯方向案例](./figures/en/ch6_rollout.png)
 
-*Fig. 12. 種子 42 的正面相機影像。各欄依序為起始、夾取、搬運及 13.75 秒的狀態。前兩列為 SmolVLA 基準模型依指令完成兩種方向，第三列為 ACT 收到粉疊藍指令後將藍杯疊到粉杯上的案例。*
+*Fig. 12. 種子 42 的正面相機影像。各欄依序為起始、夾取及 13.75 秒的狀態。前兩列為 SmolVLA 基準模型依指令完成兩種方向，第三列為 ACT 收到粉疊藍指令後將藍杯疊到粉杯上的案例。*
 
 ACT 的 9 次成功全為藍疊粉。SmolVLA 基準模型在兩種方向均有成功案例，但每組種子的 100 個評估回合中僅有 25 個回合成功。加入夾取修正示範後，兩個方向的成功數均增加，粉疊藍仍較困難（76.9%，藍疊粉為 94.5%）。
 
-修正示範模型的獨立測試種子 1、2、3，官方式成功率依序為 89%、89%、79%，第 14 秒成功率為 69%、63%、57%。五組種子平均分別為 86.0 ± 4.5% 與 62.0 ± 4.5%，第 14 秒評估的 500 回合均未疊錯方向。上述數據取自 `origin/docs-readme-zh` 的 README，尚未逐筆核對原始 rollout 紀錄。
+修正示範模型的獨立測試種子 1、2、3，官方式成功率依序為 89%、89%、79%，第 14 秒成功率為 69%、63%、57%。五組種子平均分別為 86.0 ± 4.5% 與 62.0 ± 4.5%，第 14 秒評估的 500 回合均未疊錯方向。
 
 #### 4.2.9. (Advanced) Training and Inference Settings
 
 本節比較 SmolVLA 的訓練損失與實際成功率，並檢查更換訓練權重、縮短動作執行步數或開啟影像增強能否改善基準模型。推論預設每 50 步重新預測，設定比較使用種子 42。
 
-![SmolVLA 不同訓練及動作執行步數的成功率](./figures/zh/ch6_steps.png)
+![SmolVLA 不同訓練及動作執行步數的成功率](./figures/en/ch6_steps.png)
 
 *Fig. 13. 左圖比較基準與修正示範模型在不同訓練步數的權重，右圖固定基準模型 3 萬步權重，只改變重新預測的頻率。*
 
@@ -531,7 +525,7 @@ ACT 的 9 次成功全為藍疊粉。SmolVLA 基準模型在兩種方向均有�
 
 本節檢查兩輪資料改善是否減少其針對的失敗。第一輪加入偏離杯心後重新對準的夾取示範，第二輪依第 4.1.5 節的驗證結果清除有誤的示範，並補充長距離粉疊藍。第一輪以固定 14 秒評估定位失敗階段，第二輪另以官方式評估比較長距離任務的成功數。
 
-![依指令方向區分的固定時長評估結果](./figures/zh/ch6_modes.png)
+![依指令方向區分的固定時長評估結果](./figures/en/ch6_modes.png)
 
 *Fig. 14. 種子 42、每個模型 100 回合。色塊區分未夾起、搬運後未疊上、疊錯方向、曾疊上但未維持，以及最後仍維持堆疊等結果。*
 
@@ -581,9 +575,12 @@ ACT 的 9 次成功全為藍疊粉。SmolVLA 基準模型在兩種方向均有�
 
 ## 7. Resources
 
-- GitHub Repository: [Link](https://github.com/phhsieh4643/physical-ai26-course-project.git)
+- GitHub Repository: [Link](https://github.com/phhsieh4643/physical-ai26-course-project.git)（程式與實驗紀錄：[`docs-readme-zh` 分支](https://github.com/phhsieh4643/physical-ai26-course-project/tree/docs-readme-zh)）
+- Reproducibility Checklist: [REPRODUCIBILITY.md](../REPRODUCIBILITY.md)（中文版：[REPRODUCIBILITY_zh.md](../REPRODUCIBILITY_zh.md)）
 - Hugging Face Dataset:
-  - Baseline Dataset: [Link]()
-  - Refined Dataset: [Link]()
+  - Baseline Dataset（`cup_v1`）: [Link](https://huggingface.co/datasets/OAO4643/cup_v1)
+  - Refined Dataset, Entry Level（`cup_slow`）: [Link](https://huggingface.co/datasets/OAO4643/cup_slow)
+  - Refined Dataset, Advanced Level（`cup_instruct_dart`）: [Link](https://huggingface.co/datasets/OAO4643/cup_instruct_dart)
 - Hugging Face Model Checkpoint:
-  - Best Policy Checkpoint: [Link]()
+  - Best Policy Checkpoint, Entry Level（`act_cup_slow`，8 萬步）: [Link](https://huggingface.co/OAO4643/act_cup_slow)
+  - Best Policy Checkpoint, Advanced Level（`smolvla_cup_instruct_dart`，3 萬步）: [Link](https://huggingface.co/OAO4643/smolvla_cup_instruct_dart)
