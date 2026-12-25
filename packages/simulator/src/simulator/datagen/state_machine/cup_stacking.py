@@ -68,7 +68,9 @@ _RELEASE_Z_OFFSET = 0.09
 # height is controlled: fast to _SLOW_Z_OFFSET above the seat, then down at _SLOW_LOWER_SPEED per step; once the
 # cup is seated (dz <= _SLOW_SEAT_DZ + 1.5 mm) the hand z is frozen there (no pressing) for opening and the lift.
 # (v1 held the cup pressed for 20 steps -> 2/40 kept; v2 opened while pressing -> fingers slid down, 29/40.)
-_PLACE_DART_Z = 0.21  # hand height above the base cup root at the short point (S6; moved cup ~12-14 cm, rim ~9.5)
+# Hand height above the base cup root at the short point (S6). 0.21 was too low: the moved cup hit the side of the
+# base cup while sliding over and stopped 6.5-7 cm away (one cup diameter), 0/16 kept (12/25). SM_PLACE_DART_Z overrides.
+_PLACE_DART_Z = float(os.environ.get("SM_PLACE_DART_Z", "0.25"))
 _PLACE_DART_STEPS = 80  # of the 120 transport steps spent at the short point before sliding over the target
 _SLOW_SEAT_DZ = 0.092  # moved-cup root above the other cup's root when stacked (measured 9.16-9.30 cm)
 _SLOW_Z_OFFSET = 0.03
