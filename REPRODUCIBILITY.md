@@ -1,5 +1,7 @@
 # Reproducibility Checklist
 
+> 中文版：[REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md)
+
 This file lists what is needed to reproduce the two submitted models and their evaluation results
 (course PDF, Section 2.2). The full write-up is [README_zh.md](README_zh.md); the experiment log
 is [實驗紀錄.md](實驗紀錄.md).
