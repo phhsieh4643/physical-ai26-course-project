@@ -1,6 +1,6 @@
 # 基於 ACT 模仿學習之杯體堆疊任務：示範資料分布與示範策略對任務效能之影響
 
-> 舊版說明備份於 [README_zh_backup.md](README_zh_backup.md)。
+> 舊版說明備份於 [README_zh_backup.md](README_zh_backup.md)。重現實驗所需的環境、資料集、指令與種子，整理於 [REPRODUCIBILITY.md](REPRODUCIBILITY.md)。
 
 本研究以 Isaac Sim 模擬環境中的杯體堆疊任務為對象，使用 ACT（Action Chunking with Transformers）模仿學習模型，探討以下四項因素對任務效能的影響：(1) 示範資料的初始條件分布與示範策略、(2) 影像資料增強（image augmentation）、(3) 訓練步數、(4) 推論時的動作執行步數（`n_action_steps`）。此外，本研究比較官方任務成功率與第 14 秒堆疊成功率兩項指標，說明僅以官方指標評估時無法觀察到的堆疊品質問題。第 6 章為進階題：設計「依文字指令決定堆疊方向」的新任務，以 SmolVLA 執行，擴充資料驗證工具以檢查各指令方向的示範，並以相同的兩項成功率指標評估。
 
