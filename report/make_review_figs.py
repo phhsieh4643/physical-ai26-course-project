@@ -461,9 +461,10 @@ if __name__ == "__main__" and "--new" in sys.argv:  # new README (2026-12-23): n
     loss_vs_success_new()
     aug_split("new_aug.png", [("位置寬、光照窄", "abl_WN", "abl_WN_aug"), ("位置寬、光照寬", "abl_WW", "abl_WW_aug")])
     aug_split("new_horizon.png", [("基本示範模型\n（6 萬步）", "final60k", "final60k_h50"),
+                                  ("基本示範模型\n（8 萬步）", "final80k", "final80k_h50"),
                                   ("原地釋放模型\n（8 萬步）", "rel80k", "rel80k_h50"),
                                   ("杯體對準模型\n（8 萬步）", "rel2_80k", "rel2_80k_h50")],
-              ("每 100 步重新預測（預設）", "每 50 步重新預測"), width=10)
+              ("每 100 步重新預測（預設）", "每 50 步重新預測"), width=12)
     align_geometry(["(a) 夾取前對準（三種策略皆有）", "(b) 放杯前對準：基本示範、原地釋放", "(c) 放杯前對準：杯體對準"],
                    ["夾爪中心對準藍杯中心\n（偏差 ≤ 8 mm）才下降夾取",
                     "夾爪中心對準粉杯中心（≤ 8 mm）；\n藍杯在夾爪中的偏差 Δp 未處理\n（示範程式的釋放偏差 0.74～1.48 cm）",

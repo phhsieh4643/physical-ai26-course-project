@@ -84,14 +84,25 @@ def step_curve():
             ax.plot(xs, ys, color=color, lw=2, marker="o", ms=5, markeredgecolor="white", markeredgewidth=1.5,
                     label=label)
             other = data["rel2" if key == "final" else "final"]
-            for x, y in zip(xs, ys):
-                # Higher of the two models at the same step is labelled above, the lower one below;
-                # on the dotted lines (6萬, 8萬) the label moves sideways so that it does not sit on the line.
-                above = (y >= other[x]) if x in other else key == "final"
+            for i, (x, y) in enumerate(zip(xs, ys)):
+                # Higher of the two models at the same step is labelled above, the lower one below; a step only
+                # one model has is labelled above a local peak and below a dip; values near 0 go above.
+                # On the dotted lines (6萬, 8萬) the label moves sideways so that it does not sit on the line.
+                if y < 10:
+                    above = True
+                elif x in other:
+                    above = y >= other[x]
+                else:
+                    nb = [ys[j] for j in (i - 1, i + 1) if 0 <= j < len(ys)]
+                    above = y >= sum(nb) / len(nb)
                 side = x in (60, 80)
                 xt = (-5 if above else 5) if side else 0
                 ha = ("right" if above else "left") if side else "center"
-                ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(xt, 5 if above else -12),
+                yt = 5 if above else -12
+                # Labels that would sit on the other model's line move to the left of the point.
+                fix = {("(a)", "final", 40): (-5, 4, "right"), ("(b)", "final", 20): (-6, -3, "right")}
+                xt, yt, ha = fix.get((title[:3], key, x), (xt, yt, ha))
+                ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(xt, yt),
                             ha=ha, fontsize=7, color=color)
         for x, color in ((60, BLUE), (80, ORANGE)):
             ax.axvline(x, color=color, lw=0.8, ls=":", alpha=0.8)
