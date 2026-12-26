@@ -611,6 +611,8 @@ import os as _os
 _CAP_DIR = _Path(_os.environ.get("CAPTURE_DIR", "report/rollout_frames"))
 _CAP_EVERY = int(_os.environ.get("CAPTURE_EVERY", "5"))
 _CAP_IMAGES = _os.environ.get("CAPTURE_IMAGES", "1") != "0"  # 0: only rel.txt (saves ~2 GB per 100 episodes)
+# CAPTURE_EPS="3,7,12": save images only for these episode indices (rel.txt is still written for every episode)
+_CAP_EPS = {int(x) for x in _os.environ["CAPTURE_EPS"].split(",")} if _os.environ.get("CAPTURE_EPS") else None
 _CAP_STEP = [0]
 
 
@@ -761,6 +763,8 @@ def main():
                         for _e in range(batch):
                             if bool(done_mask[_e]):
                                 continue  # this env's episode is over; it was reset to a new, uncounted one
+                            if _CAP_EPS is not None and episodes_done + _e not in _CAP_EPS:
+                                continue
                             _d = _CAP_DIR / f"ep{episodes_done + _e:03d}"
                             _d.mkdir(parents=True, exist_ok=True)
                             _Img.fromarray(_arr[_e]).save(_d / f"{_k}_{_CAP_STEP[0]:04d}.png")
