@@ -77,7 +77,7 @@ Cup Stacking 任務（`HCIS-CupStacking-SingleArm-v0`）要求 Franka Panda 機�
 
 相機影像與關節狀態作為模型輸入，控制動作作為訓練目標。杯體位置與光照條件用於資料驗證，而任務文字描述除用於資料驗證外，亦作為進階題 SmolVLA 模型的額外輸入。單筆示範資料的視覺化結果如 Fig. 2 所示。
 
-![Fig. 2](./assets/fig3.png)
+![Fig. 2](./figures/zh/fig02_demonstration_example.png)
 
 *Fig. 2. Visualization of a sample demonstration episode, including camera observations, robot states, and control actions.*
 
@@ -194,7 +194,7 @@ Action Chunking Transformer（ACT）透過動作序列預測（Action Chunking�
 | Attention Heads | 8 |
 | CVAE Latent Dimension | 32 |
 
-![Fig. 3](./assets/fig4.png)
+![Fig. 3](./figures/zh/fig03_act_architecture.png)
 
 *Fig. 3. Architecture of the ACT model used in this study.*
 
@@ -216,7 +216,7 @@ Action Chunking Transformer（ACT）透過動作序列預測（Action Chunking�
 | State / Action Adaptation | 關節狀態及動作於模型內部補零至 32 維 |
 | Fine-tuning Strategy | `freeze_vision_encoder=True`、`train_expert_only=True` |
 
-![Fig. 4](./assets/fig5.png)
+![Fig. 4](./figures/zh/fig04_smolvla_architecture.png)
 
 *Fig. 4. Architecture of the SmolVLA model used in this study.*
 

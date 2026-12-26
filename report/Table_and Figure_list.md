@@ -34,9 +34,9 @@
 | 編號 | Caption | 說明 | 來源 |
 |---|---|---|---|
 | Fig. 1 | State machine workflow for expert demonstration generation. | 呈現自動示範從接近杯體到撤離的流程。 | `figures/en/fig01_state_machine_flow.png` |
-| Fig. 2 | Visualization of a sample demonstration episode, including camera observations, robot states, and control actions. | 展示單筆示範的觀測與動作。 | `assets/fig3.png` |
-| Fig. 3 | Architecture of the ACT model used in this study. | 說明基本題 ACT 模型的架構。 | `assets/fig4.png` |
-| Fig. 4 | Architecture of the SmolVLA model used in this study. | 說明進階題 SmolVLA 模型的架構。 | `assets/fig5.png` |
+| Fig. 2 | Visualization of a sample demonstration episode, including camera observations, robot states, and control actions. | 展示單筆示範的觀測與動作。 | `figures/zh/fig02_demonstration_example.png` |
+| Fig. 3 | Architecture of the ACT model used in this study. | 說明基本題 ACT 模型的架構。 | `figures/zh/fig03_act_architecture.png` |
+| Fig. 4 | Architecture of the SmolVLA model used in this study. | 說明進階題 SmolVLA 模型的架構。 | `figures/zh/fig04_smolvla_architecture.png` |
 | Fig. 5 | 左為 cup_v1，右為 cup_final。灰點為訓練示範，淺綠底為達標分區，綠點與紅叉分別為成功與失敗的評估回合。 | 比較資料改善前後的分布與評估結果。 | `figures/en/fig05_baseline_vs_final_coverage.png` |
 | Fig. 6 | 四組分布消融資料集在官方評估範圍內的示範分布。每欄代表一個資料集（`cup_abl_NN`、`NW`、`WN`、`WW`），由上至下依序為藍杯初始位置、粉杯初始位置及光照條件。兩個位置列各依 x、y 座標劃分為 4 × 4 格，每格涵蓋 5 × 5 cm。光照列依強度與色溫劃分為 3 × 3 格。格內數字表示有多少筆示範從該格的條件開始。 | 顯示各資料集在位置與光照分區中的示範筆數及達標情形。 | `figures/en/fig06_dataset_coverage.png` |
 | Fig. 7 | 同一段堆疊過程中，藍杯經過粉杯正上方時可能已符合官方條件，固定時長評估則能觀察夾爪釋放後的狀態。 | 說明兩項成功率的判定時機。 | `figures/en/fig07_evaluation_timeline.png` |
@@ -47,7 +47,7 @@
 | Fig. 12 | 左圖比較基準與修正示範模型在不同訓練步數的權重，右圖固定基準模型 3 萬步權重，只改變重新預測的頻率。 | 比較進階題訓練步數與動作執行步數的影響。 | `figures/en/fig12_instruction_training_steps.png` |
 | Fig. 13 | 種子 42、每個模型 100 回合。色塊區分未夾起、搬運後未疊上、疊錯方向、曾疊上但未維持，以及最後仍維持堆疊等結果。 | 比較進階題模型在固定時長評估中的失敗類型。 | `figures/en/fig13_instruction_failure_modes.png` |
 
-圖檔路徑相對於 `report/`；Fig. 2、3、4 的圖檔目前不在工作區，需補齊。
+圖檔路徑相對於 `report/`；Fig. 2、3、4 使用中文標籤圖片。
 
 ## 圖片重繪與版面精簡建議
 
@@ -66,4 +66,4 @@
 | Fig. 12 | 兩個子圖共用圖例，縮小標題與留白。 | 訓練步數及動作執行步數的比較。 |
 | Fig. 13 | 縮減圖例及標籤留白。 | 失敗類型的顏色區別、分組與重要回合數。 |
 
-Fig. 2、3、4 需先取得原圖，再判斷裁切或重新排版方式。
+Fig. 2、3、4 可依報告排版需求調整大小或重繪英文標籤。
