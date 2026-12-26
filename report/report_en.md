@@ -72,11 +72,11 @@ All demonstrations use the original or modified state machine (100%); keyboard t
 | Lighting conditions | 2 | Light intensity and color temperature |
 | Task instruction | Text | Task description |
 
-Images and joint states are policy inputs; actions are training targets. Cup positions and lighting support data verification. Instructions also serve as SmolVLA inputs. Fig. 2 visualizes one demonstration.
+Images and joint states are policy inputs; actions are training targets. Cup positions and lighting support data verification. Instructions also serve as SmolVLA inputs. Fig. 2 shows one `cup_slow` episode in the LeRobot Dataset Visualizer, which loads a dataset by its Hugging Face repository ID. The first frame shows the reset scene, the last frame shows the completed stack, both cameras show the expected views, and the curves follow the arm and gripper motion.
 
-![Fig. 2](./figures/zh/fig02_demonstration_example.png)
+![Fig. 2](./figures/en/fig02_demonstration_example.png)
 
-*Fig. 2. A demonstration episode with camera observations, robot states, and control actions.*
+*Fig. 2. Episode 0 of `cup_slow` in the LeRobot Dataset Visualizer. (a) First and (b) last frame from the wrist (left) and front (right) cameras. (c) Action (orange) and joint-state (blue) curves; the visualizer groups series of similar scale, and action dim_7 is the gripper command (+1 open, −1 closed).*
 
 ### 2.2. Dataset Configuration
 
@@ -176,7 +176,7 @@ ACT predicts the next 100 control steps (about 1.67 s) from camera images and jo
 | Attention heads | 8 |
 | CVAE latent dimension | 32 |
 
-![Fig. 3](./figures/zh/fig03_act_architecture.png)
+![Fig. 3](./figures/en/fig03_act_architecture.png)
 
 *Fig. 3. ACT architecture.*
 
@@ -196,7 +196,7 @@ The advanced task uses LeRobot 0.4.4 SmolVLA, fine-tuned from `lerobot/smolvla_b
 | State / action adaptation | Zero-padded internally to 32 dimensions |
 | Fine-tuning | `freeze_vision_encoder=True`, `train_expert_only=True` |
 
-![Fig. 4](./figures/zh/fig04_smolvla_architecture.png)
+![Fig. 4](./figures/en/fig04_smolvla_architecture.png)
 
 *Fig. 4. SmolVLA architecture.*
 
@@ -542,6 +542,7 @@ The cycle of verifying data, analyzing rollouts, refining demonstrations, and re
 
 - GitHub repository: [Link](https://github.com/phhsieh4643/physical-ai26-course-project.git) (code and experiment records: [`docs-readme-zh` branch](https://github.com/phhsieh4643/physical-ai26-course-project/tree/docs-readme-zh))
 - Reproducibility checklist: [REPRODUCIBILITY.md](../REPRODUCIBILITY.md)
+- Dataset visualization: [LeRobot Dataset Visualizer](https://huggingface.co/spaces/lerobot/visualize_dataset) (`cup_slow` episode 0: [Link](https://lerobot-visualize-dataset.hf.space/OAO4643/cup_slow/episode_0))
 - Hugging Face datasets:
   - Baseline (`cup_v1`): [Link](https://huggingface.co/datasets/OAO4643/cup_v1)
   - Refined entry level (`cup_slow`): [Link](https://huggingface.co/datasets/OAO4643/cup_slow)

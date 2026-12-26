@@ -75,11 +75,11 @@ Cup Stacking 任務（`HCIS-CupStacking-SingleArm-v0`）要求 Franka Panda 機�
 | Lighting Conditions | 2 | 光照強度及色溫 |
 | Task Instruction | Text | 任務文字描述 |
 
-相機影像與關節狀態作為模型輸入，控制動作作為訓練目標。杯體位置與光照條件用於資料驗證，而任務文字描述除用於資料驗證外，亦作為進階題 SmolVLA 模型的額外輸入。單筆示範資料的視覺化結果如 Fig. 2 所示。
+相機影像與關節狀態作為模型輸入，控制動作作為訓練目標。杯體位置與光照條件用於資料驗證，而任務文字描述除用於資料驗證外，亦作為進階題 SmolVLA 模型的額外輸入。Fig. 2 為 LeRobot Dataset Visualizer 以 Hugging Face repository ID 載入 `cup_slow` 後的第 0 筆示範：第一幀為重置後的場景，最後一幀藍杯已疊於粉杯上，兩台相機的視角正確，狀態曲線與手臂及夾爪的動作一致。
 
-![Fig. 2](./figures/zh/fig02_demonstration_example.png)
+![Fig. 2](./figures/en/fig02_demonstration_example.png)
 
-*Fig. 2. Visualization of a sample demonstration episode, including camera observations, robot states, and control actions.*
+*Fig. 2. Episode 0 of `cup_slow` in the LeRobot Dataset Visualizer. (a) First and (b) last frame from the wrist (left) and front (right) cameras. (c) Action (orange) and joint-state (blue) curves; the visualizer groups series of similar scale, and action dim_7 is the gripper command (+1 open, −1 closed).*
 
 ### 2.2. Dataset Configuration
 
