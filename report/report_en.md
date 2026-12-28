@@ -1,15 +1,7 @@
 # Physical AI · Fall 2026 Course Project: Robot Learning from Evaluation Feedback
 
 Affiliation: Department of Electrical Engineering, National Cheng Kung University
-
-## Team Members
-
-| Student ID | Name |
-|---|---|
-| N28141513 | Hsieh, Ping-Hung |
-| N2615XXXX | |
-| N2615XXXX | |
-| N2615XXXX | |
+Team Members: Hsieh, Ping-Hung (N28141513); Tung, Wan-Chen (N26150320); Liu, Chun-Yi (N26150590); Chen, Chun-Shou (N26150435).
 
 ## 1. Task Description
 
@@ -530,13 +522,13 @@ The cycle of verifying data, analyzing rollouts, refining demonstrations, and re
 
 ## 6. Work Distribution
 
-| Team Member | Responsibility | Contribution (%) |
-|---|---|---:|
-| Hsieh, Ping-Hung | | |
-| | | |
-| | | |
-| | | |
-| Total | | 100% |
+| Student ID | Team Member | Responsibility | Contribution (%) |
+|---|---|---|---:|
+| N28141513 | Hsieh, Ping-Hung | Implementation and report writing | 30 |
+| N26150320 | Tung, Wan-Chen | Implementation and testing | 30 |
+| N26150590 | Liu, Chun-Yi | Presentation preparation and delivery | 20 |
+| N26150435 | Chen, Chun-Shou | Presentation preparation and delivery | 20 |
+| | Total | | 100% |
 
 ## 7. Resources
 
