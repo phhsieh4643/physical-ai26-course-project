@@ -110,6 +110,17 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
     }
     reference_weights: dict[str, float] = {"name": 0.99, "color": 0.01}
     task_description_template: str = "pick up the {blue_cup} and place it on the {pink_cup}."
+    # Collection randomization (offsets from each cup's init_state.pos, metres; light ranges).
+    # Defaults are the shipped values (dataset v1). CupStackingWideEnvCfg widens them (dataset v2).
+    # Cups closer than this (xy, m) are resampled up to cup_max_retries times (they would overlap).
+    cup_min_distance: float = 0.11
+    cup_max_retries: int = 5
+    cup_pose_ranges: dict = {
+        "blue_cup": {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "z": (0.0, 0.0)},
+        "pink_cup": {"x": (0.02, 0.05), "y": (0.02, 0.05), "z": (0.0, 0.0)},
+    }
+    light_intensity_range: tuple = (4500.0, 5500.0)
+    light_color_temperature_range: tuple = (5300.0, 5900.0)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -155,29 +166,142 @@ class CupStackingEnvCfg(SingleArmFrankaTaskEnvCfg):
             random_options=[
                 # Resample when the cups land closer than 11 cm (they would overlap).
                 randomize_objects_apart(
-                    pose_ranges={
-                        "blue_cup": {
-                            "x": (-0.05, 0.05),
-                            "y": (-0.05, 0.05),
-                            "z": (0.0, 0.0),
-                        },
-                        "pink_cup": {
-                            "x": (0.02, 0.05),
-                            "y": (0.02, 0.05),
-                            "z": (0.0, 0.0),
-                        },
-                    },
-                    min_distance=0.11,
+                    pose_ranges=self.cup_pose_ranges,
+                    min_distance=self.cup_min_distance,
+                    max_retries=self.cup_max_retries,
                 ),
                 # The scene's RectLight, the light the evaluation files randomize. Choose the ranges your data
                 # should cover; the evaluation files use intensity 2500-8000 and 3000-6500 K.
                 randomize_light_conditions(
                     "rect_light",
-                    intensity_range=(4500.0, 5500.0),
+                    intensity_range=self.light_intensity_range,
                     color_variation=0.0,
                     textures=[],
-                    color_temperature_range=(5300.0, 5900.0),
+                    color_temperature_range=self.light_color_temperature_range,
                 ),
                 choose_object_reference_forms(self.reference_weights),
             ],
         )
+
+
+@configclass
+class CupStackingWideSceneCfg(CupStackingSceneCfg):
+    """Same scene; cups centred on the public eval file's nominal positions."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.blue_cup.init_state.pos = (8.90, 6.48, 1.0)
+        self.pink_cup.init_state.pos = (9.10, 6.48, 1.0)
+
+
+@configclass
+class CupStackingWideEnvCfg(CupStackingEnvCfg):
+    """Dataset v2 (feedback-driven refinement): cover the spec area in my_specs/ --
+    each cup +-0.10 m around the eval nominal position, light over the full eval ranges."""
+
+    scene: CupStackingWideSceneCfg = CupStackingWideSceneCfg(env_spacing=15.0)
+    cup_pose_ranges: dict = {
+        "blue_cup": {"x": (-0.10, 0.10), "y": (-0.10, 0.10), "z": (0.0, 0.0)},
+        "pink_cup": {"x": (-0.10, 0.10), "y": (-0.10, 0.10), "z": (0.0, 0.0)},
+    }
+    light_intensity_range: tuple = (2500.0, 8000.0)
+    light_color_temperature_range: tuple = (3000.0, 6500.0)
+    # Match the evaluation's name/color wording (eval/cup_stacking_eval.py). Set after v2 was
+    # recorded (v2 used the default 0.99/0.01); ACT ignores the text, but language-conditioned
+    # policies and the Object Properties spec do not.
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+
+
+# ---------------------------------------------------------------------------
+# 2x2 dataset ablation: cup position range (narrow = shipped default, wide = eval range)
+# x light range (narrow = shipped default, wide = eval range). Everything else is equal,
+# including the wording weights, so only these two factors differ between the four datasets.
+# ---------------------------------------------------------------------------
+_NARROW_LIGHT = dict(intensity=(4500.0, 5500.0), temperature=(5300.0, 5900.0))
+_WIDE_LIGHT = dict(intensity=(2500.0, 8000.0), temperature=(3000.0, 6500.0))
+
+
+@configclass
+class AblPosNarrowLightNarrowEnvCfg(CupStackingEnvCfg):
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+
+
+@configclass
+class AblPosNarrowLightWideEnvCfg(CupStackingEnvCfg):
+    reference_weights: dict = {"name": 0.5, "color": 0.5}
+    light_intensity_range: tuple = _WIDE_LIGHT["intensity"]
+    light_color_temperature_range: tuple = _WIDE_LIGHT["temperature"]
+
+
+@configclass
+class AblPosWideLightNarrowEnvCfg(CupStackingWideEnvCfg):
+    light_intensity_range: tuple = _NARROW_LIGHT["intensity"]
+    light_color_temperature_range: tuple = _NARROW_LIGHT["temperature"]
+
+
+@configclass
+class AblPosWideLightWideEnvCfg(CupStackingWideEnvCfg):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Advanced task: instruction-conditioned cup stacking. Each episode's task text says which cup goes on
+# top ("pick up the blue cup and place it on the pink cup." or the reverse). Scene, cup and light ranges
+# are the wide (eval) ranges. The direction rides on the reference form so that it is drawn per
+# episode by the existing reset event (and keyed by the counted episode id in scripts/rollout.py):
+# forms "name"/"color" = blue on pink, "name_rev"/"color_rev" = pink on blue.
+# ---------------------------------------------------------------------------
+INSTRUCT_REFERENCES: dict[str, dict[str, str]] = {
+    "blue_cup": {"name": "blue cup", "color": "blue object", "name_rev": "blue cup", "color_rev": "blue object"},
+    "pink_cup": {"name": "pink cup", "color": "pink object", "name_rev": "pink cup", "color_rev": "pink object"},
+}
+INSTRUCT_WEIGHTS: dict[str, float] = {"name": 0.25, "color": 0.25, "name_rev": 0.25, "color_rev": 0.25}
+INSTRUCT_TEMPLATE = "pick up the {blue_cup} and place it on the {pink_cup}."
+INSTRUCT_TEMPLATE_REV = "pick up the {pink_cup} and place it on the {blue_cup}."
+
+
+def is_reversed(env) -> torch.Tensor:
+    """(num_envs,) bool: the episode asks for the pink cup on top of the blue cup."""
+    forms = getattr(env, "object_reference_forms", None) or ["name"] * env.num_envs
+    return torch.tensor([f.endswith("_rev") for f in forms], dtype=torch.bool, device=env.device)
+
+
+def instructed_cup_on_top(env, xy_tolerance: float, z_range: tuple[float, float]) -> torch.Tensor:
+    """Success: the cup the instruction names first is centred on the other cup (same tolerances as
+    the base task: |dx|, |dy| <= xy_tolerance and the root height difference within z_range)."""
+    blue = env.scene["blue_cup"].data.root_pos_w
+    pink = env.scene["pink_cup"].data.root_pos_w
+    offset = torch.where(is_reversed(env).unsqueeze(-1), pink - blue, blue - pink)
+    done = torch.all(torch.abs(offset[:, :2]) <= xy_tolerance, dim=1)
+    return done & (offset[:, 2] >= z_range[0]) & (offset[:, 2] <= z_range[1])
+
+
+@configclass
+class InstructTerminationsCfg(SingleArmFrankaTerminationsCfg):
+    success = DoneTerm(func=instructed_cup_on_top, params={"xy_tolerance": 0.02, "z_range": (0.08, 0.10)})
+
+
+@configclass
+class CupStackingInstructEnvCfg(CupStackingWideEnvCfg):
+    """Advanced task: stack the cup the instruction names first onto the other one (50% each way)."""
+
+    terminations: InstructTerminationsCfg = InstructTerminationsCfg()
+    object_references: dict[str, dict[str, str]] = INSTRUCT_REFERENCES
+    reference_weights: dict = INSTRUCT_WEIGHTS
+    task_description_template: str = INSTRUCT_TEMPLATE
+
+    def reference_text(self, form: str) -> str:
+        template = INSTRUCT_TEMPLATE_REV if form.endswith("_rev") else INSTRUCT_TEMPLATE
+        return template.format(**{name: refs[form] for name, refs in self.object_references.items()})
+
+
+@configclass
+class CupStackingInstructFarPinkEnvCfg(CupStackingInstructEnvCfg):
+    """Extra demos for the advanced task (S5): pink on blue only, cups at least 25 cm apart.
+    Why: S4 fails mostly on pink-on-blue with a long carry (lowers ~6 cm short of the blue cup), and
+    cup_instruct_dart has fewer such demos (27% of pink-on-blue vs 37% of blue-on-pink start > 25 cm apart).
+    Same scene, light and cup ranges as CupStackingInstructEnvCfg; only the direction and the distance differ."""
+
+    reference_weights: dict = {"name_rev": 0.5, "color_rev": 0.5}
+    cup_min_distance: float = 0.25
+    cup_max_retries: int = 50

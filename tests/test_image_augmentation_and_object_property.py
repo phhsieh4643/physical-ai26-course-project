@@ -318,8 +318,12 @@ def test_every_task_ships_a_spec_per_axis() -> None:
     from data_verification import registry
 
     root = Path(__file__).resolve().parents[1] / "specs"
+    # instruction_direction is the Advanced Level axis of the instruction-conditioned cup task; its spec lives in
+    # my_specs/, so the shipped per-task templates cover the three course axes and may add task-specific ones.
+    course_axes = {"object_pose", "image_augmentation", "object_property"}
     for task in ("cup_stacking", "cutlery_arrangement", "toy_blocks_collection"):
-        assert sorted(p.stem for p in (root / task).glob("*.ttl")) == sorted(v.name for v in registry.VERIFIERS)
+        shipped = {p.stem for p in (root / task).glob("*.ttl")}
+        assert course_axes <= shipped <= {v.name for v in registry.VERIFIERS}, (task, sorted(shipped))
 
 
 # ---- Reference forms (simulator/utils/scene_factors.py, loaded without the simulator) ----------

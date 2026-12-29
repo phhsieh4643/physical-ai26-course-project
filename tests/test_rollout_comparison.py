@@ -397,14 +397,25 @@ def _list_attr(path: Path, name: str) -> list[str]:
     return []
 
 
+def _class_attr_node(tree: ast.AST, name: str) -> ast.expr | None:
+    """Value of the first class-level `name: ... = value` (the base config, before any subclass override)."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == name:
+            return node.value
+    return None
+
+
 def _randomized_names(path: Path) -> set[str]:
     """Objects whose start pose a reset event randomizes (randomize_objects_apart / randomize_object_uniform)."""
     names: set[str] = set()
-    for call in (n for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.Call)):
+    tree = ast.parse(path.read_text())
+    for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
         func = call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", None)
         kwargs = {k.arg: k.value for k in call.keywords}
         if func == "randomize_objects_apart":
             node = kwargs.get("pose_ranges") or call.args[0]
+            if isinstance(node, ast.Attribute) and getattr(node.value, "id", None) == "self":
+                node = _class_attr_node(tree, node.attr)  # e.g. pose_ranges=self.cup_pose_ranges
             names |= {ast.literal_eval(k) for k in node.keys}
         elif func == "randomize_object_uniform":
             names.add(ast.literal_eval(kwargs.get("name") or call.args[0]))

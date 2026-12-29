@@ -1,16 +1,14 @@
 # 可重現性檢查清單（Reproducibility Checklist）
 
-> 程式、實驗紀錄與完整說明位於 [`docs-readme-zh` 分支](https://github.com/phhsieh4643/physical-ai26-course-project/tree/docs-readme-zh)。
-
 > English version: [REPRODUCIBILITY.md](REPRODUCIBILITY.md)
 
-本文件依課程 PDF 第 2.2 節的要求，列出重現兩個提交模型及其評估結果所需的資訊。完整的實驗說明見 [README_zh.md](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/README_zh.md)，各次改動與結果見 [實驗紀錄.md](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/%E5%AF%A6%E9%A9%97%E7%B4%80%E9%8C%84.md)。
+本文件依課程 PDF 第 2.2 節的要求，列出重現兩個提交模型及其評估結果所需的資訊。完整的實驗說明見 [README_zh.md](README_zh.md)，各次改動與結果見 [實驗紀錄.md](實驗紀錄.md)。
 
 ## 摘要（報告附錄 A）
 
 | 項目 | 設定／資源 |
 |---|---|
-| 原始碼 | https://github.com/phhsieh4643/physical-ai26-course-project ，分支 `docs-readme-zh`，commit `a40f5ec` |
+| 原始碼 | https://github.com/phhsieh4643/physical-ai26-course-project ，分支 `main`；提交結果使用 commit `a40f5ec` 的程式版本 |
 | 模擬環境 | Isaac Sim 5.1.0、Isaac Lab 2.3.2、LeIsaac（Python 環境 `.venv-sim`） |
 | 訓練框架 | LeRobot 0.4.4、PyTorch 2.7.0 ＋ CUDA 12.6（Python 環境 `.venv`） |
 | 硬體 | NVIDIA RTX 4090（24 GB）× 1 |
@@ -62,7 +60,7 @@ git checkout a40f5ec            # 提交結果所用的程式版本
 | `cup_instruct_dart` | **進階題最終模型** | 1,136 | 844,616 | `OAO4643/cup_instruct_dart` | `a71386e2979d064d4485fbc6c75a9b5ef5e5025b` |
 | `cup_instruct` | 進階題基準模型（S0） | 672 | 500,034 | — | 未上傳；可依第 3 節由 a～c 三批重新建立 |
 
-所有 Hugging Face repo 的 commit hash 另記錄於 [report/hf_commits.tsv](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/report/hf_commits.tsv)。
+所有 Hugging Face repo 的 commit hash 另記錄於 [report/hf_commits.tsv](report/hf_commits.tsv)。
 
 **資料集切分。** 本研究未保留任何示範作為驗證集，原因是在此任務中，離線損失無法預測閉迴路的任務成功率。例如，最終訓練損失介於 0.034～0.040 的模型，官方任務成功率從 6.2% 到 91.2% 都有（README 3.5）。因此所有模型皆以模擬器中的評估比較。
 

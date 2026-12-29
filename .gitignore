@@ -42,3 +42,11 @@ stores/*
 # Private external task files
 private_tasks/*
 !private_tasks/.gitkeep
+
+# Course project runtime outputs (rollout logs, captured frames, rendered report, videos)
+logs/*.log
+logs/markers/
+report/rollout_frames/
+report/videos/
+report/report.pdf
+report/report.html

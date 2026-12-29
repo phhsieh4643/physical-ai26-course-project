@@ -1,0 +1,53 @@
+# SHACL rules of the Instruction Direction axis (dataset side; extends shapes/dataset.ttl).
+#
+# Which direction an episode's task text asks for, the per-direction counts and
+# the last-frame outcome check are computed in Python (coverage.py).
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+cp: a owl:Ontology ;
+    sh:declare [ sh:prefix "cp" ; sh:namespace "http://taica.course/cp/ontology#"^^xsd:anyURI ] .
+
+cp:InstructionDirectionTaskTextShape a sh:NodeShape ;
+    sh:targetClass cp:Dataset ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "Episode {?index} has no task text; it asks for no direction" ;
+        sh:prefixes cp: ;
+        sh:select """
+            SELECT $this ?index WHERE {
+                $this cp:hasEpisode ?episode ; cp:hasGeneralizationAxis ?axis .
+                ?axis a cp:InstructionDirectionAxis .
+                ?episode cp:index ?index .
+                FILTER NOT EXISTS { ?episode cp:taskDescription ?text . }
+            }
+        """ ;
+    ] .
+
+cp:InstructionDirectionFinalShape a sh:NodeShape ;
+    sh:targetClass cp:Dataset ;
+    sh:sparql [
+        sh:message "Episode {?index} has no last-frame position for '{?name}', which the direction requirement needs" ;
+        sh:prefixes cp: ;
+        sh:select """
+            SELECT $this ?index ?name WHERE {
+                $this cp:hasEpisode ?episode ; cp:hasGeneralizationAxis ?axis .
+                ?episode cp:index ?index .
+                ?axis cp:hasRequirement ?req .
+                ?req a cp:StackDirectionRequirement .
+                { ?req cp:hasMovedObject ?obj } UNION { ?req cp:hasBaseObject ?obj }
+                ?obj cp:name ?name .
+                FILTER NOT EXISTS { ?episode cp:hasFinalPosition ?p . ?p cp:name ?name . }
+            }
+        """ ;
+    ] .
+
+cp:FinalObjectPositionShape a sh:NodeShape ;
+    sh:targetClass cp:FinalObjectPosition ;
+    sh:property [ sh:path cp:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:positionX ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:positionY ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:positionZ ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] .

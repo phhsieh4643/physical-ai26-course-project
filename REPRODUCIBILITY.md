@@ -1,18 +1,16 @@
 # Reproducibility Checklist
 
-> The code, logs and full write-up are on the [`docs-readme-zh` branch](https://github.com/phhsieh4643/physical-ai26-course-project/tree/docs-readme-zh).
-
 > 中文版：[REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md)
 
 This file lists what is needed to reproduce the two submitted models and their evaluation results
-(course PDF, Section 2.2). The full write-up is [README_zh.md](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/README_zh.md); the experiment log
-is [實驗紀錄.md](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/%E5%AF%A6%E9%A9%97%E7%B4%80%E9%8C%84.md).
+(course PDF, Section 2.2). The full write-up is [README_zh.md](README_zh.md); the experiment log
+is [實驗紀錄.md](實驗紀錄.md).
 
 ## Summary (Appendix A of the report)
 
 | Item | Configuration / Resource |
 |---|---|
-| Source code | https://github.com/phhsieh4643/physical-ai26-course-project, branch `docs-readme-zh`, commit `a40f5ec` |
+| Source code | https://github.com/phhsieh4643/physical-ai26-course-project, branch `main`; submitted results use the code state at commit `a40f5ec` |
 | Simulation environment | Isaac Sim 5.1.0, Isaac Lab 2.3.2, LeIsaac (Python environment `.venv-sim`) |
 | Training framework | LeRobot 0.4.4, PyTorch 2.7.0 + CUDA 12.6 (Python environment `.venv`) |
 | Hardware | 1 × NVIDIA RTX 4090 (24 GB) |
@@ -61,7 +59,7 @@ tag on the Hub.
 | `cup_instruct_dart` | **Advanced Level final model** | 1,136 | 844,616 | `OAO4643/cup_instruct_dart` | `a71386e2979d064d4485fbc6c75a9b5ef5e5025b` |
 | `cup_instruct` | Advanced Level baseline (S0) | 672 | 500,034 | — | not uploaded; rebuild it from batches a–c (Section 3) |
 
-All Hugging Face commit hashes are also kept in [report/hf_commits.tsv](https://github.com/phhsieh4643/physical-ai26-course-project/blob/docs-readme-zh/report/hf_commits.tsv).
+All Hugging Face commit hashes are also kept in [report/hf_commits.tsv](report/hf_commits.tsv).
 
 **Splits.** No episode is held out for validation. Offline loss on held-out demonstrations
 does not predict closed-loop success in this task: models whose final training losses are within
