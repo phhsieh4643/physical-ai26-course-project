@@ -1,8 +1,41 @@
 # 基於 ACT 模仿學習之杯體堆疊任務：示範資料分布與示範策略對任務效能之影響
 
-> 舊版說明備份於 [README_zh_backup.md](README_zh_backup.md)。重現實驗所需的環境、資料集、指令與種子，整理於 [REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md)（英文版：[REPRODUCIBILITY.md](REPRODUCIBILITY.md)）。
+> English: [README.md](README.md)。重現實驗所需的環境、資料集、指令與種子，整理於**可重現性清單** [REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md)（英文版：[REPRODUCIBILITY.md](REPRODUCIBILITY.md)）。
 
 本研究以 Isaac Sim 模擬環境中的杯體堆疊任務為對象，使用 ACT（Action Chunking with Transformers）模仿學習模型，探討以下四項因素對任務效能的影響：(1) 示範資料的初始條件分布與示範策略、(2) 影像資料增強（image augmentation）、(3) 訓練步數、(4) 推論時的動作執行步數（`n_action_steps`）。此外，本研究比較官方任務成功率與第 14 秒堆疊成功率兩項指標，說明僅以官方指標評估時無法觀察到的堆疊品質問題。第 6 章為進階題：設計「依文字指令決定堆疊方向」的新任務，以 SmolVLA 執行，擴充資料驗證工具以檢查各指令方向的示範，並以相同的兩項成功率指標評估。
+
+**相關文件**
+
+| 文件 | 內容 |
+|---|---|
+| [report/report_zh.md](report/report_zh.md)、[report/report_en.md](report/report_en.md) | 技術報告（中文、英文） |
+| [REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md)（[English](REPRODUCIBILITY.md)） | 可重現性清單：環境、資料集版本、蒐集、驗證、訓練與評估指令、種子、模型與預期結果 |
+| [實驗紀錄.md](實驗紀錄.md) | 實驗紀錄：所有修改、失敗與結果，依時間排列 |
+
+**資料集與模型**
+
+所有示範資料皆由本組以自動示範程式（`packages/simulator/src/simulator/datagen/state_machine/cup_stacking.py`）在模擬環境中產生，未使用遙控操作，也未使用外部的機器人資料。資料集格式為 LeRobot v3.0（60 fps；正面與腕部 RGB 影像 640 × 480；9 維狀態；8 維動作），皆公開於 Hugging Face Hub。
+
+| 名稱 | 類型 | 用途 | 回合數 | 連結 |
+|---|---|---|---:|---|
+| `cup_v1` | 資料集 | 基礎題基準 | 151 | [OAO4643/cup_v1](https://huggingface.co/datasets/OAO4643/cup_v1) |
+| `cup_slow` | 資料集 | 基礎題最終模型 | 1,207 | [OAO4643/cup_slow](https://huggingface.co/datasets/OAO4643/cup_slow) |
+| `cup_instruct_dart` | 資料集 | 進階題最終模型 | 1,136 | [OAO4643/cup_instruct_dart](https://huggingface.co/datasets/OAO4643/cup_instruct_dart) |
+| `act_cup_slow` | 模型 | 基礎題最終模型（80k 步） | — | [OAO4643/act_cup_slow](https://huggingface.co/OAO4643/act_cup_slow) |
+| `smolvla_cup_instruct_dart` | 模型 | 進階題最終模型（30k 步） | — | [OAO4643/smolvla_cup_instruct_dart](https://huggingface.co/OAO4643/smolvla_cup_instruct_dart) |
+
+其餘比較與消融用的資料集，以及各資料集在 Hub 上的確切版本，列於 [REPRODUCIBILITY_zh.md](REPRODUCIBILITY_zh.md) 第 2 節與 [report/hf_commits.tsv](report/hf_commits.tsv)。
+
+**來源**
+
+| 來源 | 使用內容 |
+|---|---|
+| 課程框架 [HCIS-Lab/physical-ai26-course-project](https://github.com/HCIS-Lab/physical-ai26-course-project) | Cup Stacking 任務、場景與機械手臂模型、自動示範程式範本、資料驗證工具、rollout 程式與評估程式 `eval/cup_stacking_eval.py`（未經修改） |
+| [Isaac Sim 5.1.0](https://developer.nvidia.com/isaac/sim)、[Isaac Lab 2.3.2](https://github.com/isaac-sim/IsaacLab)（git submodule） | 物理模擬與影像繪製 |
+| [LeIsaac](https://github.com/LightwheelAI/leisaac) | 課程框架所使用、建立於 Isaac Lab 之上的任務與場景層 |
+| [LeRobot 0.4.4](https://github.com/huggingface/lerobot) | 資料集格式、訓練程式（`lerobot-train`），以及 ACT 與 SmolVLA 的實作 |
+| [`lerobot/smolvla_base`](https://huggingface.co/lerobot/smolvla_base) | 進階題 SmolVLA 微調所用的預訓練權重 |
+| ACT [1]、SmolVLA [10]、DART [11] | 方法；完整參考文獻見文末 |
 
 **報告架構**
 
